@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only paints the window before Compose takes over, so it just needs to
+         match the theme the user will land in. -->
+    <color name="window_background">#121117</color>
+    <color name="ic_launcher_background">#241D36</color>
+</resources>

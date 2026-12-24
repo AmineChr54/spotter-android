@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Spotter</string>
+    <string name="rest_channel_name">Rest timer</string>
+    <string name="rest_channel_description">Tells you when your rest between sets is up</string>
+    <string name="rest_done_title">Rest is up</string>
+    <string name="rest_done_body">Back to the bar.</string>
+</resources>

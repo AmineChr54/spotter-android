@@ -1,0 +1,211 @@
+package com.amine.anvil.ui.today
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.unit.*
+import com.amine.anvil.R
+import com.amine.anvil.domain.*
+import com.amine.anvil.ui.common.*
+import com.amine.anvil.ui.session.*
+import com.amine.anvil.ui.theme.*
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@Composable
+fun Tag(text:String,color:Color=Muted) {
+    Text(text,fontFamily=Sans,fontSize=11.sp,fontWeight=FontWeight.Bold,letterSpacing=.9.sp,color=color)
+}
+
+@Composable
+private fun Tile(index:Int,label:String,value:String,caption:String,modifier:Modifier,action:()->Unit) {
+    val accent=listOf(Color(0xffc7adff),Color(0xffd9f592),Color(0xffffc57c),Color(0xff97c6ff))[index]
+    val icon=listOf(R.drawable.object0,R.drawable.object1,R.drawable.object2,R.drawable.object3)[index]
+    val tall=index==0||index==3
+    val fg=if(index==0) Ink else Paper
+    Surface(action,modifier.fillMaxWidth(),shape=RoundedCornerShape(28.dp),
+        border=BorderStroke(1.dp,accent.copy(.16f)),color=if(index==0)accent else Panel) {
+        Column(Modifier.background(Brush.linearGradient(listOf(
+            if(index==0) Color(0xffe6dcff) else accent.copy(.15f),Color.Transparent)))) {
+            Row(Modifier.fillMaxWidth().padding(15.dp,13.dp,13.dp,0.dp),verticalAlignment=Alignment.CenterVertically) {
+                Text(label,Modifier.weight(1f),fontFamily=Sans,fontSize=13.sp,fontWeight=FontWeight.Medium,
+                    color=if(index==0)Ink.copy(.74f) else accent)
+                Icon(if(index==0) Icons.Outlined.PlayCircle else Icons.Outlined.NorthEast,null,
+                    modifier=Modifier.size(if(index==0)24.dp else 17.dp),tint=fg)
+            }
+            Text(value,Modifier.padding(start=15.dp,end=6.dp,top=3.dp),color=fg,fontFamily=Sans,
+                fontSize=if(value.length>8)22.sp else 25.sp,lineHeight=28.sp,letterSpacing=(-.8).sp,fontWeight=FontWeight.Bold)
+            if(caption.isNotEmpty()) Text(caption,Modifier.padding(start=15.dp,top=2.dp),color=fg.copy(.74f),
+                fontFamily=Sans,fontSize=12.sp,lineHeight=15.sp)
+            Box(Modifier.fillMaxWidth().height(if(tall) 137.dp else 92.dp)) {
+                Image(painterResource(icon),null,Modifier.align(Alignment.BottomCenter).fillMaxHeight().fillMaxWidth()
+                    .graphicsLayer { scaleX=if(tall)1.03f else .94f;scaleY=scaleX;translationY=if(tall) 5f else -5f })
+            }
+        }
+    }
+}
+
+@Composable
+private fun Week(state:TodayState,onHistory:()->Unit) {
+    val date=java.time.LocalDate.now()
+    val days=state.recent.map { java.time.Instant.ofEpochMilli(it.startedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate() }
+    Row(Modifier.fillMaxWidth().clickable(onClick=onHistory).padding(vertical=14.dp),horizontalArrangement=Arrangement.SpaceBetween){
+        repeat(7){ i ->
+            val d=date.minusDays((date.dayOfWeek.value-1-i).toLong())
+            val today=d==date
+            Column(Modifier.clip(CircleShape).background(if(today) Fire else Color.Transparent)
+                .padding(vertical=8.dp).width(39.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                Text(d.dayOfWeek.name.take(1),color=if(today) Ink else Muted,fontFamily=Sans,fontSize=11.sp)
+                Text(d.dayOfMonth.toString(),color=if(today) Ink else Paper,fontWeight=FontWeight.Bold,fontFamily=Sans,fontSize=16.sp)
+                Box(Modifier.size(4.dp).background(if(d in days) (if(today)Ink else Fire) else Color.Transparent,CircleShape))
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume: (Long) -> Unit,
+                onOpenRecord: () -> Unit, onHistory: () -> Unit) {
+    if (!state.ready) return
+    val active=state.active
+    var choice by rememberSaveable(state.suggestion,active?.id) { mutableStateOf(state.suggestion) }
+    val day=active?.let { DayType.from(it.dayType) } ?: choice
+    var quick by rememberSaveable(day) { mutableStateOf(false) }
+    val short=if(active==null) quick else active.note?.contains("short")==true
+    val moves=day.lifts(short,state.count<6)
+    val topic=when(day) { DayType.A -> "Bench";DayType.B -> "Back";DayType.C -> "Volume";else -> day.label }
+    var sheet by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf(false) }
+    val date=LocalDateTime.now()
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=17.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top=14.dp),verticalAlignment=Alignment.CenterVertically){
+            Icon(painterResource(R.drawable.mark),null,tint=Fire,modifier=Modifier.size(33.dp))
+            Text("Spotter",Modifier.padding(start=6.dp).weight(1f),fontFamily=Sans,fontSize=30.sp,letterSpacing=(-1.5).sp,fontWeight=FontWeight.Black)
+            Text(date.format(DateTimeFormatter.ofPattern("MMM yyyy",Locale.ENGLISH)),fontFamily=Sans,fontSize=14.sp,color=Muted)
+        }
+        Week(state,onHistory)
+        Row(Modifier.fillMaxWidth().padding(bottom=14.dp),verticalAlignment=Alignment.CenterVertically) {
+            Text(if(active!=null) "In progress" else "Up next",Modifier.weight(1f),fontFamily=Sans,fontSize=25.sp,
+                fontWeight=FontWeight.Bold,letterSpacing=(-.8).sp)
+            Surface({ sheet="plan" },shape=CircleShape,color=Panel) {
+                Row(Modifier.padding(12.dp,7.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Tune,null,tint=Fire,modifier=Modifier.size(16.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Text(if (moves.isEmpty()) day.label else if(short) "Quick" else "Full session",color=Paper,fontFamily=Sans,fontSize=13.sp)
+                }
+            }
+        }
+        Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                Tile(0,if(active==null)"Workout ${day.name}" else "Resume",if(day==DayType.B)"Back + delts" else if(day==DayType.C)"Volume" else if(day==DayType.A) "Bench day" else topic,
+                    if(active!=null) "Continue" else "${moves.size} lifts · ${moves.sumOf{it.sets}} sets",Modifier){
+                    if(active!=null) onResume(active.id) else sheet="plan"
+                }
+                Tile(2,if(state.bench==null) "Bench goal" else "Bench · kg",state.bench?.let { "${it.formatKg()} / 100" } ?: "100 kg","",Modifier) { sheet="progress" }
+            }
+            Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                Tile(1,"Warm-up","5 min","",Modifier) {sheet="warm"}
+                Tile(3,"Anatomy","Body map","Drag to rotate",Modifier){body=true}
+            }
+        }
+        Spacer(Modifier.height(17.dp))
+        Surface({sheet="progress"},shape=RoundedCornerShape(20.dp),color=Panel){
+            Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
+                Row(verticalAlignment=Alignment.CenterVertically){
+                    Text("20-session challenge",Modifier.weight(1f),fontFamily=Sans,fontWeight=FontWeight.Bold)
+                    Text("${state.count} / 20",color=Fire,fontFamily=Sans)
+                }
+                Row(horizontalArrangement=Arrangement.spacedBy(4.dp)){
+                    repeat(20){i-> Box(Modifier.weight(1f).height(12.dp).clip(CircleShape).background(if(i<state.count)Fire else Color(0xff423f4c))) }
+                }
+            }
+        }
+        Spacer(Modifier.height(18.dp))
+        Text("Recent workouts",fontFamily=Sans,fontWeight=FontWeight.Bold,fontSize=21.sp)
+        Spacer(Modifier.height(10.dp))
+        state.recent.take(3).forEach { row ->
+            Surface(onHistory,shape=RoundedCornerShape(18.dp),color=Panel,modifier=Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(13.dp),verticalAlignment=Alignment.CenterVertically){
+                    Box(Modifier.size(38.dp).background(Coral,CircleShape),contentAlignment=Alignment.Center) {
+                        Icon(Icons.Outlined.FitnessCenter,null,tint=Ink,modifier=Modifier.size(18.dp))
+                    }
+                    Column(Modifier.weight(1f).padding(horizontal=12.dp)){
+                        Text(DayType.from(row.dayType).label,fontFamily=Sans)
+                        Text("${row.setCount} set${if(row.setCount==1) "" else "s"} · ${row.volumeKg.roundToInt()} kg",color=Muted,fontSize=13.sp)
+                    }
+                    Text(formatDate(row.startedAt),color=Muted,fontSize=12.sp)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
+        if(state.recent.isEmpty()) Text("Your finished sessions will appear here.",color=Muted)
+        Spacer(Modifier.height(22.dp))
+    }
+    if(body) BodyMap(day,short) { body=false }
+    if(sheet.isNotBlank()) ModalBottomSheet(onDismissRequest={sheet=""},sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal=22.dp).padding(bottom=36.dp),
+            verticalArrangement=Arrangement.spacedBy(13.dp)) {
+            when(sheet) {
+                "plan" -> {
+                    Text(day.blurb,style=MaterialTheme.typography.headlineMedium)
+                    if(active==null) {
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                            DayType.rotation.forEach { d ->
+                                FilterChip(day==d,{choice=d},{Text(if(d==state.suggestion)"${d.name} · Next" else "Day ${d.name}")})
+                            }
+                        }
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            Text("Quick session · first three lifts",Modifier.weight(1f))
+                            Switch(short,{quick=it})
+                        }
+                    }
+                    if(moves.isNotEmpty()) {
+                        Text(if (state.count<6) "First six sessions · Leave 2–3 clean reps in reserve." else "Leave the target reps in reserve. Add weight when all sets feel controlled at the top of the range.",color=Muted)
+                        moves.forEach { lift -> Row {
+                            Text(lift.title,Modifier.weight(1f))
+                            Text(lift.prescription,color=Fire)
+                        } }
+                    }
+                    Button({
+                        sheet=""
+                        if(active!=null) onResume(active.id) else onPick(day,short)
+                    },Modifier.fillMaxWidth().height(55.dp)) {Text(if(active!=null)"Resume workout" else "Start workout")}
+                    if(active==null) TextButton({sheet="free"}) {Text("Optional day or freestyle")}
+                }
+                "free" -> {
+                    Text("Extra day",style=MaterialTheme.typography.headlineMedium)
+                    Text("20–25 minutes of easy cardio, 3 sets each for calves and abs, 2 sets for rear delts and 5–10 minutes of assisted muscle-up practice.")
+                    Text("Freestyle days leave your rotation unchanged.",color=Muted)
+                    DayType.freestyle.forEach { d -> FilledTonalButton({sheet="";onPick(d,false)},Modifier.fillMaxWidth()){Text(d.label)} }
+                }
+                "progress" -> {
+                    Text("Road to 100 kg",style=MaterialTheme.typography.headlineMedium)
+                    Text("Heaviest bench set    ${state.bench?.let { it.formatKg()+" kg" } ?: "—"}")
+                    LinearProgressIndicator({((state.bench ?: 0.0)/100).toFloat().coerceIn(0f,1f)},Modifier.fillMaxWidth())
+                    Text("Estimated max    ${state.estimate?.let { it.roundToInt().toString()+" kg" } ?: "—"}")
+                    Text("Best bodyweight pull-ups    ${state.pullups ?: "—"}")
+                    Text("${state.count} of 20 sessions",style=MaterialTheme.typography.titleLarge)
+                    Text("Only completed A, B and C sessions with working sets count. Quick sessions count too.",color=Muted)
+                    Button({sheet="";onOpenRecord()},Modifier.fillMaxWidth()){Text("See all records")}
+                }
+                "warm" -> {
+                    Text("Warm up with me",style=MaterialTheme.typography.headlineMedium)
+                    Warmup(day, null, true)
+                }
+            }
+        }
+    }
+}

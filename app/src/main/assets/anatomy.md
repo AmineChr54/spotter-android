@@ -44,5 +44,13 @@ The model in `model/` differs from the sources in these ways. [`tools/`](tools/R
 
 There is no warranty for either. This is not a medical device and must not be used for diagnosis or treatment.
 
-Adapted from Écorché by Charleeh https://github.com/Charleeh/ecorche
-Anvil groups the meshes for training, repacks positions, normals and indices, and applies custom shading. A cropped blue bust was rendered from the model in Blender for the dashboard. Model and adaptations licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+## Changes made for Spotter
+
+Spotter shows a skin figure built from two sources. The result, `anatomy.bin`, is licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+
+- **Écorché** by Charleeh, https://github.com/Charleeh/ecorche, CC BY-SA 4.0, with the sources credited above. It supplies the muscle regions and the muscle relief.
+- **Human Base Meshes** by Blender Studio, version 1.4.1, asset "Body Male - Realistic" with its eyes, https://www.blender.org/download/demo-files/#assets, CC0 1.0. It supplies the skin surface.
+
+Changes: The skin was remeshed to an even density and fitted onto the Écorché muscles. Each point took the name of the muscle beneath it, which was grouped into training regions, and a smoothed version of its relief. Muscle volume was increased to an athletic build. Displacement channels per region were added so the shape can be adjusted. Shorts, short hair, skin colours and baked ambient occlusion were added. No Écorché geometry is drawn directly any more. The renderer applies custom shading and highlights.
+
+The cropped blue bust on the dashboard was rendered in Blender from the Écorché model and is licensed under CC BY-SA 4.0 too.

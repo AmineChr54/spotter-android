@@ -92,7 +92,9 @@ fun SessionScreen(
     onFinish: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var focused by rememberSaveable { mutableStateOf(false) }
+    // Focus mode is the default: one thing at a time, the rest one tap away.
+    var focused by rememberSaveable { mutableStateOf(true) }
+    var more by rememberSaveable { mutableStateOf(false) }
     var warm by rememberSaveable(state.workoutId) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val next = state.exercises.firstOrNull { it.lift != null && it.workingSets.size < it.lift.sets }
@@ -194,7 +196,9 @@ fun SessionScreen(
                             onDeleteSet = onDeleteSet,
                         )
                     }
-                    item {
+                    if (focused && next != null && !more) item {
+                        TextButton({ more = true }, Modifier.fillMaxWidth()) { Text("More", color = Muted) }
+                    } else item {
                         OutlinedButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth()) { Text("+   Extra exercise") }
                         Spacer(Modifier.height(8.dp))
                         FilledTonalButton(
@@ -327,6 +331,10 @@ private fun ExerciseBlock(
                         versions.forEach { v -> FilterChip(lift.id == v.id, { onVariant(lift.slot, v.id) }, { Text(v.label) }) }
                     }
                 } else Text("You already logged a set of this version today. Delete it to switch.", color = Muted)
+                if (lift.id in pullups) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
+                    FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
+                }
             }
             if (lift != null && !done) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id) { guide = true }
             entry.next?.let { target ->
@@ -339,13 +347,6 @@ private fun ExerciseBlock(
                 }
             }
             if (entry.exercise.perHand && entry.next == null) Text("Weight per hand", style = MaterialTheme.typography.bodySmall, color = Muted)
-            if (entry.exercise.id in pullups) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
-                    FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
-                }
-                if (strictPullups) Text("Bodyweight counts as 0 kg. Log only the weight you add.", color = Muted)
-            }
             if (entry.previous.isNotEmpty()) {
                 Text("Last   " + entry.previous.joinToString("   ·   ") { if(it.assisted) "Assisted × ${it.reps}" else "${it.weightKg.formatKg()} × ${it.reps}" },
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
@@ -356,7 +357,9 @@ private fun ExerciseBlock(
                 SetRow(index+1, set, entry.exercise.perHand) { onDeleteSet(set.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ guide = true }, Modifier.heightIn(min=48.dp)) { Text("Guide") }
+                // The picture opens the guide too, so the button only shows without one.
+                if (lift == null || done || entry.exercise.id !in com.amine.anvil.ui.common.pictures())
+                    OutlinedButton({ guide = true }, Modifier.heightIn(min=48.dp)) { Text("Guide") }
                 Button(onAddSet, Modifier.weight(1f).heightIn(min=48.dp),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = if (done) MaterialTheme.colorScheme.tertiaryContainer else Fire,

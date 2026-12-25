@@ -71,3 +71,17 @@ data class SetEntity(
     val rir: Int? = null,
     @androidx.room.ColumnInfo(defaultValue = "0") val assisted: Boolean = false,
 )
+
+@Entity(tableName = "body_weights")
+data class BodyWeightEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val measuredAt: Long,
+    val scaleKg: Double,
+    /** Clothes and pockets at the time, so later corrections do not rewrite history. */
+    val extrasKg: Double,
+    /** [com.amine.anvil.domain.Gear] names joined by "|". */
+    val items: String,
+) {
+    val bodyKg get() = scaleKg - extrasKg
+    val worn get() = items.split("|").filter { it.isNotBlank() }.toSet()
+}

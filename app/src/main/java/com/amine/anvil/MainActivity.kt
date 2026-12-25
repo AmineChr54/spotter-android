@@ -165,7 +165,7 @@ private fun AnvilRoot(widgetRequest: Long) {
                 val state by vm.state.collectAsStateWithLifecycle()
                 val detail by vm.detail.collectAsStateWithLifecycle()
                 TabContent(padding) {
-                    PrScreen(state = state, detail = detail, onSelect = vm::select)
+                    PrScreen(state = state, detail = detail, onSelect = vm::select) { com.amine.anvil.ui.weight.BodyWeightCard() }
                 }
             }
 

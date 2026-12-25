@@ -6,7 +6,7 @@ A local Android lifting log for nights when you want to get through a workout wi
 
 ## Training
 
-Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Pick **Quick** for the first three exercises or choose **Focus mode** during a session to see one movement at a time. Tap a movement picture for a larger reference, cues and an interactive muscle view.
+Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Pick **Quick** for the first three exercises and see one movement at a time in **Focus mode**, or tap **Show all** for the full list. Tap a movement picture for a larger reference, cues and an interactive muscle view.
 
 | Day | Main lifts | Full session after ramp-up |
 | --- | --- | --- |
@@ -29,6 +29,7 @@ The bench goal tracks actual weight. Records use the Epley estimate for sets up 
 ## Phone features
 
 - In Settings, preview the 4 × 2 and 2 × 2 widget and request home screen placement. Long press it in the launcher to resize. Tap Start to train immediately or tap the background to review the plan. During a workout, the widget shows elapsed time and Resume. Allow notifications for a separate silent gym clock in the notification shade. Finish the workout to stop the clock.
+- Track your body weight on the Progress tab. Enter what the scale says, tap what you are wearing, and the app subtracts it. The weights of clothes are estimates you can adjust.
 - Tap **Variation** on an exercise to do it with a machine, dumbbells, a bar or another grip. Each version keeps its own log, because loads do not carry over.
 - When a set leaves clearly more reps than planned, the next set goes up in weight, by about 15% at most.
 - Rest timers follow each movement and run as a system alarm. When rest ends the phone vibrates for two seconds and chimes in connected headphones at alarm volume. **Open Spotter when rest ends** is a beta option in Settings, off by default. It needs permission to display over other apps and stays quiet during calls or while the microphone is in use.

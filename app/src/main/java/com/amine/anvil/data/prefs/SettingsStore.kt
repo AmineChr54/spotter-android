@@ -6,7 +6,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.amine.anvil.domain.Gear
 import com.amine.anvil.domain.PULLDOWN
+import com.amine.anvil.domain.gearDefaults
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -22,6 +24,17 @@ class SettingsStore(private val context: Context) {
         listOfNotNull(prefs[gripKey]?.let { PULLDOWN to it }).toMap() +
             prefs[SWAPS].orEmpty().associate { it.substringBefore("=") to it.substringAfter("=") }
     }
+    /** Clothes and pocket weights, with your corrections. */
+    val gear: Flow<List<Gear>> = context.dataStore.data.map { prefs ->
+        val own = prefs[GEAR].orEmpty().associate { it.substringBefore("=") to it.substringAfter("=").toInt() }
+        gearDefaults.map { it.copy(grams = own[it.name] ?: it.grams) }
+    }
+    suspend fun setGearGrams(name: String, grams: Int) {
+        context.dataStore.edit { prefs ->
+            prefs[GEAR] = prefs[GEAR].orEmpty().filterNot { it.startsWith("$name=") }.toSet() + "$name=${grams.coerceIn(0, 30_000)}"
+        }
+    }
+
     /** Strict means the coach never suggests assisted pull-ups. */
     val strictPullups: Flow<Boolean> = context.dataStore.data.map { it[STRICT_PULLUPS] ?: true }
     suspend fun setStrictPullups(value: Boolean) {
@@ -78,6 +91,7 @@ class SettingsStore(private val context: Context) {
         private val AUTO_START_REST = booleanPreferencesKey("auto_start_rest")
         private val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         private val HEADPHONE_CHIME = booleanPreferencesKey("headphone_chime")
+        private val GEAR = stringSetPreferencesKey("gear_grams")
         private val SWAPS = stringSetPreferencesKey("swaps")
         private val STRICT_PULLUPS = booleanPreferencesKey("strict_pullups")
         private val OPEN_AFTER_REST = booleanPreferencesKey("open_after_rest")

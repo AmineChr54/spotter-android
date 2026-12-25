@@ -217,3 +217,14 @@ interface SetDao {
     @Query("SELECT * FROM set_entries ORDER BY performedAt ASC")
     suspend fun allSets(): List<SetEntity>
 }
+
+@Dao
+interface BodyWeightDao {
+    @Insert suspend fun insert(entry: BodyWeightEntity): Long
+
+    @Query("DELETE FROM body_weights WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM body_weights ORDER BY measuredAt DESC, id DESC")
+    fun observeAll(): Flow<List<BodyWeightEntity>>
+}

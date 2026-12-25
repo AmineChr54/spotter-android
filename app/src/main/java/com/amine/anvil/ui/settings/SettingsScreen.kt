@@ -26,6 +26,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -184,7 +185,9 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Evidence()
+        var about by remember { mutableStateOf(false) }
+        TextButton({ about = !about }) { Text(if (about) "Hide training notes and credits" else "Training notes and credits") }
+        if (about) Evidence()
         Spacer(Modifier.height(40.dp))
     }
 }

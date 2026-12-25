@@ -1,6 +1,7 @@
 package com.amine.anvil.data
 
 import com.amine.anvil.data.db.AnvilDatabase
+import com.amine.anvil.data.db.BodyWeightEntity
 import com.amine.anvil.data.db.E1rmPoint
 import com.amine.anvil.data.db.ExerciseEntity
 import com.amine.anvil.data.db.LastPerformance
@@ -32,6 +33,7 @@ class Repository(private val db: AnvilDatabase) {
     private val exercises = db.exerciseDao()
     private val workouts = db.workoutDao()
     private val sets = db.setDao()
+    private val weights = db.bodyWeightDao()
 
     // --- exercises -------------------------------------------------------
 
@@ -182,6 +184,28 @@ class Repository(private val db: AnvilDatabase) {
     fun personalRecords(): Flow<List<PrRow>> = sets.observePersonalRecords()
 
     fun e1rmHistory(exerciseId: String): Flow<List<E1rmPoint>> = sets.observeE1rmHistory(exerciseId)
+
+    // --- body weight -----------------------------------------------------
+
+    fun bodyWeights(): Flow<List<BodyWeightEntity>> = weights.observeAll()
+
+    suspend fun logBodyWeight(scaleKg: Double, extrasKg: Double, worn: Set<String>) = weights.insert(
+        BodyWeightEntity(measuredAt = System.currentTimeMillis(), scaleKg = scaleKg,
+            extrasKg = extrasKg, items = worn.joinToString("|"))
+    )
+
+    suspend fun deleteBodyWeight(id: Long) = weights.delete(id)
+
+    suspend fun exportBodyWeightCsv(): String {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        return buildString {
+            appendLine("datetime,scaleKg,extrasKg,bodyKg,items")
+            for (w in weights.observeAll().first().reversed()) appendLine(
+                "${stamp.format(Date(w.measuredAt))},${w.scaleKg},${w.extrasKg}," +
+                    String.format(Locale.US, "%.2f", w.bodyKg) + ",\"${w.items}\""
+            )
+        }
+    }
 
     // --- export ----------------------------------------------------------
 

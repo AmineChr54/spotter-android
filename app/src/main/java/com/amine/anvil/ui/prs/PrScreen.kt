@@ -36,12 +36,14 @@ fun PrScreen(
     state: PrState,
     detail: PrDetail?,
     onSelect: (String?) -> Unit,
+    header: @Composable () -> Unit = {},
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        item { header() }
         if (state.pinned.isNotEmpty()) {
             item {
                 Text(

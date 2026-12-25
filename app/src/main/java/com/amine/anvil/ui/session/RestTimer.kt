@@ -21,12 +21,20 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.amine.anvil.AnvilApp
 import com.amine.anvil.R
+import com.amine.anvil.data.prefs.AfterRest
+import com.amine.anvil.domain.DayType
+import com.amine.anvil.domain.NextSet
+import com.amine.anvil.domain.nextSet
 import com.amine.anvil.resumeIntent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.PI
 import kotlin.math.min
 import kotlin.math.sin
@@ -44,8 +52,8 @@ data class RestState(
 }
 
 /**
- * Alerts you when rest is up: a long buzz, a chime in the headphones, a
- * notification, and Spotter itself coming to the front.
+ * Alerts you when rest is up: a long buzz, a notification, a chime and the next
+ * set in the headphones, and a bubble over the app you are in.
  *
  * It runs from a system alarm, not from the ViewModel, because Android freezes
  * the app's own timers while another app is on screen.
@@ -55,6 +63,8 @@ object RestAlarm {
     private const val NOTIFICATION_ID = 4711
     private const val BUZZ_MS = 2000L
     private const val RATE = 44_100
+    /** Android gives a background alert about ten seconds. */
+    private const val AUDIO_MS = 8_500L
 
     fun schedule(context: Context, endsAt: Long) {
         val show = PendingIntent.getActivity(context, 42, context.resumeIntent(),
@@ -67,6 +77,7 @@ object RestAlarm {
     fun cancel(context: Context) {
         context.getSystemService(AlarmManager::class.java).cancel(alarmIntent(context))
         context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
+        RestBubble.hide(context.applicationContext)
     }
 
     private fun alarmIntent(context: Context) = PendingIntent.getBroadcast(
@@ -79,13 +90,41 @@ object RestAlarm {
         val workout = app.getSharedPreferences("rest", 0).getLong("workout", -1L)
         if (app.repository.activeWorkout().first()?.id != workout) return
         buzz(app, BUZZ_MS)
-        notify(app)
-        // Android only lets a background app open itself with this permission.
+        val next = runCatching { upNext(app) }.getOrNull()
+        notify(app, next)
         val busy = isTalking(app)
-        if (!busy && app.settings.openAfterRest.first() && Settings.canDrawOverlays(app)) {
-            app.startActivity(app.resumeIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        // Android only lets a background app show itself with this permission.
+        if (!app.visible && Settings.canDrawOverlays(app)) runCatching {
+            when (app.settings.afterRest.first()) {
+                AfterRest.ALERT -> Unit
+                AfterRest.OPEN if (!busy) -> app.startActivity(app.resumeIntent().addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                else -> withContext(Dispatchers.Main) {
+                    RestBubble.show(app, next?.let { "Set ${it.number} ready" } ?: "Set ready")
+                }
+            }
         }
-        if (!busy && app.settings.headphoneChime.first()) runCatching { chime(app) }
+        if (!busy) runCatching { withTimeoutOrNull(AUDIO_MS) { sound(app, next) } }
+    }
+
+    /** The set you rested for, from the same plan the workout screen shows. */
+    private suspend fun upNext(app: AnvilApp): NextSet? {
+        val workout = app.repository.activeWorkout().first() ?: return null
+        val coach = app.repository.coaching().first()
+        val today = app.repository.setsForWorkout(workout.id).first()
+        val (swaps, strict) = app.settings.style.first()
+        val plan = coach.plan(DayType.from(workout.dayType), workout.note?.contains("short") == true, swaps, today,
+            workout.note?.contains("intro") ?: coach.intro, strict)
+        return nextSet(plan, today)
+    }
+
+    /** Chime, then the next set out loud. Only if headphones are connected, never the phone speaker. */
+    private suspend fun sound(app: AnvilApp, next: NextSet?) = coroutineScope {
+        val headphones = app.getSystemService(AudioManager::class.java)
+            .getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in HEADPHONES } ?: return@coroutineScope
+        val speech = if (!app.settings.headphoneVoice.first()) null
+            else async { runCatching { RestVoice.record(app, next?.spoken ?: "Rest is up.") }.getOrNull() }
+        if (app.settings.headphoneChime.first()) chime(headphones)
+        speech?.await()?.let { RestVoice.play(app, it, headphones) }
     }
 
     /** On a call, or another app is recording, such as a voice chat or dictation. */
@@ -102,10 +141,8 @@ object RestAlarm {
         )
     }
 
-    /** Three rising beeps, only if headphones are connected. Never the phone speaker. */
-    private suspend fun chime(context: Context) {
-        val headphones = context.getSystemService(AudioManager::class.java)
-            .getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { it.type in HEADPHONES } ?: return
+    /** Three rising beeps. */
+    private suspend fun chime(headphones: AudioDeviceInfo) {
         val samples = beeps()
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder()
@@ -147,7 +184,7 @@ object RestAlarm {
         AudioDeviceInfo.TYPE_USB_HEADSET,
     )
 
-    private fun notify(context: Context) {
+    private fun notify(context: Context, next: NextSet?) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED
         ) return
@@ -156,7 +193,7 @@ object RestAlarm {
         val notification = NotificationCompat.Builder(context, AnvilApp.REST_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_anvil)
             .setContentTitle(context.getString(R.string.rest_done_title))
-            .setContentText(context.getString(R.string.rest_done_body))
+            .setContentText(next?.label ?: context.getString(R.string.rest_done_body))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)

@@ -1,5 +1,9 @@
 package com.amine.anvil.ui.today
 
+import com.amine.anvil.domain.Forecast
+import com.amine.anvil.domain.Streak
+import com.amine.anvil.domain.forecast
+import com.amine.anvil.domain.streak
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amine.anvil.AnvilApp
@@ -31,6 +35,8 @@ data class TodayState(
     val coach: Coach = Coach(),
     val swaps: Map<String, String> = emptyMap(), val strictPullups: Boolean = true,
     val live: List<com.amine.anvil.data.db.SetEntity> = emptyList(),
+    val streak: Streak = Streak(0, 0),
+    val forecast: Forecast = Forecast.NeedsData(0),
     val ready: Boolean = false,
 )
 
@@ -45,6 +51,8 @@ class TodayViewModel(private val repo: Repository, settings: SettingsStore) : Vi
             bench = bench.maxOfOrNull { it.weightKg },
             estimate = bench.maxOfOrNull { it.e1rm }?.takeIf { it > 0 },
             pullups = work.filter { it.exerciseId == PULLUP && !it.assisted && it.weightKg == 0.0 }.maxOfOrNull { it.reps },
+            streak = streak(history.filter { it.setCount > 0 }.map { it.startedAt }, java.time.LocalDate.now()),
+            forecast = forecast(bench.map { it.performedAt to it.e1rm }, 100.0, System.currentTimeMillis()),
             recent = history, ready = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())

@@ -32,7 +32,10 @@ The bench goal tracks actual weight. Records use the Epley estimate for sets up 
 - Track your body weight on the Progress tab. Enter what the scale says, tap what you are wearing, and the app subtracts it. The weights of clothes are estimates you can adjust.
 - Tap **Variation** on an exercise to do it with a machine, dumbbells, a bar or another grip. Each version keeps its own log, because loads do not carry over.
 - When a set leaves clearly more reps than planned, the next set goes up in weight, by about 15% at most.
-- Rest timers follow each movement and run as a system alarm. When rest ends the phone vibrates for two seconds and chimes in connected headphones at alarm volume. **Open Spotter when rest ends** is a beta option in Settings, off by default. It needs permission to display over other apps and stays quiet during calls or while the microphone is in use.
+- Rest timers follow each movement and run as a system alarm. When rest ends the phone vibrates for two seconds and chimes in connected headphones at alarm volume. It can also say the next set, using the phone's own English voice. Over another app a small **Set ready** bubble appears for 20 seconds. Settings can turn each of these off, or let Spotter open itself (beta). Bubble and opening need permission to display over other apps. Sound and opening stay off during calls or while the microphone is in use.
+- Each set shows last time's result as the number to beat. The home screen counts workouts per week, three keep the streak alive. The bench tile gives a rough date for 100 kg once there is a clear trend.
+- An optional ten-second check-in asks for energy, last meal, last coffee and how full the gym is. After eight of them the Progress tab shows what your good days have in common. The muscle map next to it lights up what you trained in the last seven days.
+- **Best pick** and **Good pick** marks behind Variation come from a [short research review](docs/exercise-research.md).
 - Each workout opens with a guided warm-up of four minutes. Three minutes on the treadmill or stairmaster with arm movements, two drills for the day, then light sets of the first lift.
 - Workout data lives in Room. Android backup settings may apply. The app has no internet permission. Reference links open in a browser. Export from Settings to share your log as CSV.
 
@@ -57,5 +60,6 @@ The rotation, exercise selection, example loads and ramp-up timing are adjustabl
 
 - Exercise library from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). The upstream photos are excluded.
 - Start and finish references from [Open Exercise Illustrations](https://github.com/hitmanrepo/open-exercise-illustrations), CC0. There are paired images for all programmed lifts and 98 library entries in total. Some equipment variants share a reference. Other library movements have instructions and a target region where available.
+- Body surface from Blender Studio's Human Base Meshes, CC0.
 - [Écorché](https://github.com/Charleeh/ecorche) by Charleeh, based on BodyParts3D © The Database Center for Life Science and Z-Anatomy by Gauthier Kervyn. Mesh adaptation, rendered anatomy bust and model views are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [full attribution and changes](app/src/main/assets/anatomy.md).
 - DM Sans is bundled under the [SIL Open Font License](app/src/main/assets/DM-OFL.txt).

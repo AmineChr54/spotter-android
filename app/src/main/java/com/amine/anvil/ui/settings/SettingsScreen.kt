@@ -36,6 +36,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amine.anvil.AnvilApp
 import com.amine.anvil.data.Repository
+import com.amine.anvil.data.prefs.AfterRest
 import com.amine.anvil.data.prefs.SettingsStore
 import com.amine.anvil.ui.common.anvilFactory
 import com.amine.anvil.ui.common.formatClock
@@ -58,11 +59,14 @@ class SettingsViewModel(
 
     val headphoneChime: StateFlow<Boolean> = settings.headphoneChime
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
-    val openAfterRest: StateFlow<Boolean> = settings.openAfterRest
-        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+    val headphoneVoice: StateFlow<Boolean> = settings.headphoneVoice
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val afterRest: StateFlow<AfterRest> = settings.afterRest
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AfterRest.BUBBLE)
 
     fun setHeadphoneChime(value: Boolean) = viewModelScope.launch { settings.setHeadphoneChime(value) }
-    fun setOpenAfterRest(value: Boolean) = viewModelScope.launch { settings.setOpenAfterRest(value) }
+    fun setHeadphoneVoice(value: Boolean) = viewModelScope.launch { settings.setHeadphoneVoice(value) }
+    fun setAfterRest(value: AfterRest) = viewModelScope.launch { settings.setAfterRest(value) }
     fun setRest(seconds: Int) = viewModelScope.launch { settings.setRestSeconds(seconds) }
     fun setAutoStart(value: Boolean) = viewModelScope.launch { settings.setAutoStartRest(value) }
     fun setKeepScreenOn(value: Boolean) = viewModelScope.launch { settings.setKeepScreenOn(value) }
@@ -87,12 +91,14 @@ fun SettingsScreen(
     autoStartRest: Boolean,
     keepScreenOn: Boolean,
     headphoneChime: Boolean,
-    openAfterRest: Boolean,
+    headphoneVoice: Boolean,
+    afterRest: AfterRest,
     onSetRest: (Int) -> Unit,
     onSetAutoStart: (Boolean) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
     onSetHeadphoneChime: (Boolean) -> Unit,
-    onSetOpenAfterRest: (Boolean) -> Unit,
+    onSetHeadphoneVoice: (Boolean) -> Unit,
+    onSetAfterRest: (AfterRest) -> Unit,
     onExport: () -> Unit,
 ) {
     Column(
@@ -140,24 +146,35 @@ fun SettingsScreen(
             checked = headphoneChime,
             onChange = onSetHeadphoneChime,
         )
+        ToggleRow(
+            title = "Say the next set in headphones",
+            subtitle = "For example \"Set 3. 60 kilos, 6 reps.\"",
+            checked = headphoneVoice,
+            onChange = onSetHeadphoneVoice,
+        )
         val context = LocalContext.current
         var canOpen by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
         LifecycleResumeEffect(Unit) {
             canOpen = Settings.canDrawOverlays(context)
             onPauseOrDispose { }
         }
-        ToggleRow(
-            title = "Open Spotter when rest ends (beta)",
-            subtitle = if (canOpen) "Brings you back from other apps. Never during a call or while the microphone is in use"
-                else "Needs permission to display over other apps. Turn on to allow it",
-            checked = openAfterRest && canOpen,
-            onChange = { on ->
-                onSetOpenAfterRest(on)
-                if (on && !canOpen) context.startActivity(
-                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
-                )
+        Spacer(Modifier.height(10.dp))
+        Text("When rest ends in another app", style = MaterialTheme.typography.bodyLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            AfterRest.entries.forEach { FilterChip(afterRest == it, { onSetAfterRest(it) }, { Text(it.label) }) }
+        }
+        Text(
+            text = when (afterRest) {
+                AfterRest.ALERT -> "Vibration, notification and headphones only"
+                AfterRest.BUBBLE -> "A small \"Set ready\" button for 20 seconds. Tap it to come back"
+                AfterRest.OPEN -> "Brings you back by itself. Shows the bubble instead during a call or while the microphone is in use"
             },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (afterRest != AfterRest.ALERT && !canOpen) TextButton({
+            context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri()))
+        }) { Text("Allow display over other apps") }
 
         Spacer(Modifier.height(24.dp))
         Text("Your data", style = MaterialTheme.typography.titleMedium)

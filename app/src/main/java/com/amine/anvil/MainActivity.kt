@@ -165,7 +165,12 @@ private fun AnvilRoot(widgetRequest: Long) {
                 val state by vm.state.collectAsStateWithLifecycle()
                 val detail by vm.detail.collectAsStateWithLifecycle()
                 TabContent(padding) {
-                    PrScreen(state = state, detail = detail, onSelect = vm::select) { com.amine.anvil.ui.weight.BodyWeightCard() }
+                    PrScreen(state = state, detail = detail, onSelect = vm::select) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            com.amine.anvil.ui.weight.BodyWeightCard()
+                            com.amine.anvil.ui.prs.ProgressCards()
+                        }
+                    }
                 }
             }
 
@@ -194,7 +199,8 @@ private fun AnvilRoot(widgetRequest: Long) {
                 val rest by vm.restSeconds.collectAsStateWithLifecycle()
                 val auto by vm.autoStartRest.collectAsStateWithLifecycle()
                 val chime by vm.headphoneChime.collectAsStateWithLifecycle()
-                val openAfter by vm.openAfterRest.collectAsStateWithLifecycle()
+                val voice by vm.headphoneVoice.collectAsStateWithLifecycle()
+                val afterRest by vm.afterRest.collectAsStateWithLifecycle()
                 val keepOn by vm.keepScreenOn.collectAsStateWithLifecycle()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
@@ -204,12 +210,14 @@ private fun AnvilRoot(widgetRequest: Long) {
                     autoStartRest = auto,
                     keepScreenOn = keepOn,
                     headphoneChime = chime,
-                    openAfterRest = openAfter,
+                    headphoneVoice = voice,
+                    afterRest = afterRest,
                     onSetRest = { vm.setRest(it) },
                     onSetAutoStart = { vm.setAutoStart(it) },
                     onSetKeepScreenOn = { vm.setKeepScreenOn(it) },
                     onSetHeadphoneChime = { vm.setHeadphoneChime(it) },
-                    onSetOpenAfterRest = { vm.setOpenAfterRest(it) },
+                    onSetHeadphoneVoice = { vm.setHeadphoneVoice(it) },
+                    onSetAfterRest = { vm.setAfterRest(it) },
                     onExport = {
                         vm.exportCsv { csv ->
                             val share = Intent(Intent.ACTION_SEND).apply {
@@ -256,6 +264,7 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
     val dayOptions by vm.pickerOptions.collectAsStateWithLifecycle()
     val allOptions by vm.allExercises.collectAsStateWithLifecycle()
     val keepScreenOn by vm.keepScreenOn.collectAsStateWithLifecycle()
+    val checkedIn by vm.checkedIn.collectAsStateWithLifecycle()
 
     var showPicker by remember { mutableStateOf(false) }
 
@@ -279,6 +288,8 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
     SessionScreen(
         state = state,
         rest = rest,
+        checkedIn = checkedIn,
+        onCheckin = vm::saveCheckin,
         onVariant = vm::chooseVariant,
         onStrictPullups = vm::setStrictPullups,
         onAddExercise = { showPicker = true },

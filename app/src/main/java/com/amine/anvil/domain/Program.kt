@@ -43,15 +43,28 @@ private val plan = mapOf(
     )
 )
 
+const val CALF = "Seated_Calf_Raise"
+const val LEG_PRESS = "Leg_Press"
+const val HACK = "Hack_Squat"
+const val HINGE = "Romanian_Deadlift"
+const val CURL = "Seated_Leg_Curl"
+
+private val calf = Lift(CALF, "Seated calf raise", 10, 15, 90, 2, "2")
+
+// Intro retains the original movements. Full days budget 18 working sets at most.
 fun DayType.lifts(short: Boolean, intro: Boolean, grip: String? = null): List<Lift> {
-    val full = plan[this].orEmpty().map {
+    val base = plan[this].orEmpty().map {
         if (it.id in grips && grip != null && grip in grips) it.copy(id = grip, title = "Lat pulldown · ${grips[grip]}") else it
     }
-    val selected = if (short) full.take(3) else full
-    return if (intro) selected.map { it.copy(sets = 2, rir = "2–3") } else selected
-}
-
-fun Lift.readyToAdd(previous: List<Pair<Double, Int>>): Boolean =
-    previous.size >= sets && previous.take(sets).all {
-        it.first == previous.first().first && it.second >= high
+    val full = if (intro) base.map { it.copy(sets = 2, rir = "2–3") } else {
+        val counts = when (this) {
+            DayType.A -> listOf(3,2,4,2,2,1,2)
+            DayType.B -> listOf(3,3,2,2,3,2,1,2)
+            DayType.C -> listOf(3,2,4,2,2,2,1)
+            else -> emptyList()
+        }
+        base.zip(counts) { lift, n -> lift.copy(sets=n) } +
+            if (this == DayType.A || this == DayType.C) listOf(calf) else emptyList()
     }
+    return if (short) full.take(3) else full
+}

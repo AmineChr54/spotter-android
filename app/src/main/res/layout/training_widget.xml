@@ -1,23 +1,34 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@android:id/background" android:background="@drawable/widget_bg"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:clipToOutline="true">
-    <ImageView android:id="@+id/figure" android:layout_width="match_parent"
-        android:layout_height="match_parent" android:scaleType="fitEnd"
-        android:src="@drawable/object0" android:layout_gravity="end"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-        android:paddingHorizontal="12dp" android:paddingVertical="12dp" android:orientation="vertical">
-        <TextView android:id="@+id/top" android:text="SPOTTER    /    UP NEXT" android:textSize="11sp"
-            android:fontFamily="monospace" android:textStyle="bold" android:textColor="#CCB5FF"
-            android:layout_width="wrap_content" android:layout_height="wrap_content"/>
-        <TextView android:id="@+id/name" android:text="Bench strength" android:layout_weight="1"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:clipToOutline="true">
+    <ImageView android:id="@+id/figure" android:layout_width="104dp" android:layout_height="match_parent"
+        android:layout_gravity="end|center_vertical" android:padding="4dp" android:scaleType="fitCenter"
+        android:src="@drawable/object0" android:importantForAccessibility="no"/>
+    <LinearLayout android:id="@+id/info" android:orientation="vertical"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:paddingLeft="15dp" android:paddingRight="106dp" android:paddingVertical="10dp">
+        <TextView android:id="@+id/top" android:text="SPOTTER   /   DAY A" android:textSize="10sp"
+            android:letterSpacing=".09" android:textStyle="bold" android:textColor="#D6C1FD"
+            android:includeFontPadding="false" android:maxLines="1" android:gravity="center_vertical"
+            android:layout_width="match_parent" android:layout_height="14dp"/>
+        <TextView android:id="@+id/name" android:text="Bench strength" android:layout_weight="1.25"
             android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp"
             android:textSize="22sp" android:fontFamily="sans-serif-black" android:textColor="#FFFFFF"
-            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="23sp" android:maxLines="2"/>
-        <TextView android:id="@+id/action" android:text="▶   Workout A" android:textColor="#FFFFFF"
-            android:textSize="13sp" android:textStyle="bold" android:layout_width="match_parent" android:layout_height="wrap_content"/>
-        <ProgressBar android:id="@+id/meter" style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="6dp"
-            android:progressTint="#CCB5FF" android:progressBackgroundTint="#564B66"/>
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="25sp"
+            android:includeFontPadding="false" android:maxLines="1"/>
+        <Chronometer android:id="@+id/elapsed" android:layout_weight="1.25" android:visibility="gone"
+            android:layout_width="match_parent" android:layout_height="0dp" android:gravity="center_vertical"
+            android:textSize="27sp" android:fontFamily="sans-serif-black" android:textColor="#FFFFFF"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="14sp" android:autoSizeMaxTextSize="32sp"
+            android:includeFontPadding="false" android:maxLines="1"/>
+        <TextView android:id="@+id/target" android:text="Bench  ·  60 kg × 5" android:textColor="#E1DAF1"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight=".8"
+            android:gravity="center_vertical" android:maxLines="1" android:includeFontPadding="false"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="14sp"
+            android:ellipsize="end" android:textSize="13sp"/>
+        <TextView android:id="@+id/action" android:text="▶   Start workout" android:textColor="#241735"
+            android:background="@drawable/widget_button" android:gravity="center" android:layout_marginTop="5dp"
+            android:textSize="13sp" android:textStyle="bold" android:layout_width="match_parent" android:layout_height="33dp"
+            android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="14sp"/>
     </LinearLayout>
 </FrameLayout>

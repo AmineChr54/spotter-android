@@ -67,7 +67,7 @@ fun Recap(state: SessionState, dismiss: () -> Unit, finish: () -> Unit) {
                 Column {
                     Text(entry.lift?.title ?: entry.exercise.name,fontWeight=FontWeight.SemiBold)
                     Text(entry.workingSets.joinToString("   ·   ") {
-                        (if(it.weightKg==0.0)"BW" else it.weightKg.formatKg()+" kg") + " × " + it.reps
+                        (if(it.assisted)"Assisted" else if(it.weightKg==0.0)"BW" else it.weightKg.formatKg()+" kg") + " × " + it.reps
                     },style=MaterialTheme.typography.bodyMedium,color=Muted)
                 }
             }

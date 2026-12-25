@@ -88,7 +88,13 @@ fun SetInputSheet(
 
             Spacer(Modifier.height(24.dp))
 
-            Stepper(
+            if (draft.exerciseId == com.amine.anvil.domain.PULLUP) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    FilterChip(draft.assisted, { onChange { it.copy(assisted=true,weightKg=0.0) } }, { Text("Assisted") })
+                    FilterChip(!draft.assisted, { onChange { it.copy(assisted=false) } }, { Text("Strict / weighted") })
+                }
+            }
+            if (!draft.assisted) Stepper(
                 label = if (exercise.equipment == "body only") "added kg" else if (exercise.perHand) "kg per hand" else "kg",
                 value = draft.weightKg.formatKg(),
                 onDecrement = {
@@ -117,6 +123,7 @@ fun SetInputSheet(
             Text(
                 text = when {
                     draft.isWarmup -> "Warm-up sets do not count toward PRs"
+                    draft.assisted -> "Assisted · use enough support for clean reps"
                     draft.weightKg == 0.0 -> "Bodyweight · reps only"
                     e1rm <= 0.0 -> "Over ${OneRepMax.MAX_PR_REPS} reps, so this will not count toward a PR"
                     else -> "= ${e1rm.roundToInt()} kg estimated 1RM"
@@ -128,6 +135,15 @@ fun SetInputSheet(
 
             Spacer(Modifier.height(16.dp))
 
+            if (!draft.isWarmup) {
+                Text("Clean reps left · optional",style=MaterialTheme.typography.labelLarge)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    for (n in 0..4) {
+                        FilterChip(draft.rir == n, { onChange { it.copy(rir=if(it.rir==n) null else n) } },
+                            { Text(if(n==4) "4+" else n.toString()) })
+                    }
+                }
+            }
             FilterChip(
                 selected = draft.isWarmup,
                 onClick = { onChange { d -> d.copy(isWarmup = !d.isWarmup) } },

@@ -33,10 +33,17 @@ class AnvilApp : Application() {
         settings = SettingsStore(this)
         createRestChannel()
         appScope.launch {
-            combine(repository.activeWorkout(), repository.workSets(), repository.history()) { _, _, _ -> Unit }
+            repository.activeWorkout().distinctUntilChanged().collect { GymClock.sync(this@AnvilApp,it) }
+        }
+        appScope.launch {
+            combine(repository.activeWorkout(), repository.workSets(), repository.history(), settings.grip) { _, _, _, _ -> Unit }
                 .conflate().collect { runCatching { TrainingWidget.update(this@AnvilApp) } }
         }
         appScope.launch { ExerciseSeeder(this@AnvilApp, db.exerciseDao()).seedIfNeeded() }
+    }
+
+    fun refreshClock() {
+        appScope.launch { GymClock.sync(this@AnvilApp,repository.activeWorkout().first()) }
     }
 
     private fun createRestChannel() {

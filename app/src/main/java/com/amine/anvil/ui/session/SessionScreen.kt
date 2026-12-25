@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import com.amine.anvil.data.db.SetEntity
 import com.amine.anvil.domain.formatKg
 import com.amine.anvil.ui.common.formatClock
+import com.amine.anvil.ui.common.gymTime
 import com.amine.anvil.ui.common.formatDuration
 import kotlin.math.roundToInt
 
@@ -113,12 +114,12 @@ fun SessionScreen(
                         )
                         Text(
                             text = buildString {
-                                append(if (state.loaded) formatDuration(state.startedAt, now) else "…")
-                                append(" - ")
+                                append(if (state.loaded) gymTime(state.startedAt, now) else "…")
+                                append("  ·  ")
                                 append(if (target > 0) "$logged/$target" else state.totalSets.toString())
                                 append(if (target == 0 && state.totalSets == 1) " set" else " sets")
                                 if (state.volumeKg > 0) {
-                                    append(" - ")
+                                    append("  ·  ")
                                     append(state.volumeKg.roundToInt())
                                     append(" kg total")
                                 }
@@ -305,11 +306,20 @@ private fun ExerciseBlock(
     }
     Surface(shape = MaterialTheme.shapes.large, color = Panel, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            if (lift != null) Tag("${lift.prescription}   /   ${lift.rir} RIR   /   ${formatClock(lift.rest)} REST", Fire)
+            if (lift != null) Tag("${if(done) "COMPLETE" else "SET ${count+1} OF ${lift.sets}"}    ·    ${formatClock(lift.rest)} REST", Fire)
             Text(lift?.title ?: entry.exercise.name, style = MaterialTheme.typography.titleLarge)
             if (lift != null && !done) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id) { guide = true }
-            if (entry.exercise.perHand) Text("Weight per hand", style = MaterialTheme.typography.bodySmall, color = Muted)
-            if (entry.exercise.id == PULLUP) Text("Log 0 kg for bodyweight. Use added weight only.", color = Muted)
+            entry.next?.let { target ->
+                Surface(shape=MaterialTheme.shapes.medium,color=Ink,modifier=Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+                        Text(target.label(entry.exercise.perHand),color=Fire,style=MaterialTheme.typography.titleLarge)
+                        Text("${target.role}   ·   Leave ${target.rir} reps in reserve",style=MaterialTheme.typography.labelLarge)
+                        Text(target.why,color=Muted,style=MaterialTheme.typography.bodySmall)
+                    }
+                }
+            }
+            if (entry.exercise.perHand && entry.next == null) Text("Weight per hand", style = MaterialTheme.typography.bodySmall, color = Muted)
+            if (entry.exercise.id == PULLUP) Text("Choose assisted or strict. For strict reps log added weight only.", color = Muted)
             if (lift?.id in grips && entry.sets.isEmpty()) {
                 Text("Pick a comfortable grip and keep it consistent. Each grip has its own log.", color = Muted)
                 grips.entries.chunked(2).forEach { pair ->
@@ -321,11 +331,9 @@ private fun ExerciseBlock(
                 }
             }
             if (entry.previous.isNotEmpty()) {
-                Text("Last   " + entry.previous.joinToString("   ·   ") { "${it.weightKg.formatKg()} × ${it.reps}" },
+                Text("Last   " + entry.previous.joinToString("   ·   ") { if(it.assisted) "Assisted × ${it.reps}" else "${it.weightKg.formatKg()} × ${it.reps}" },
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
-                if (lift?.readyToAdd(entry.previous.map { it.weightKg to it.reps }) == true) {
-                    Text("Clean reps with some left? Try the smallest increase.", color = MaterialTheme.colorScheme.tertiary)
-                }
+
             }
             if (entry.sets.isNotEmpty()) HorizontalDivider()
             entry.sets.forEachIndexed { index, set ->
@@ -357,12 +365,12 @@ private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, onDelete: () ->
             modifier = Modifier.width(24.dp),
         )
         Text(
-            text = "${set.weightKg.formatKg()} kg" + if (perHand) " x2" else "",
+            text = if(set.assisted) "Assisted" else "${set.weightKg.formatKg()} kg" + if (perHand) " x2" else "",
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "${set.reps} reps",
+            text = "${set.reps} reps" + (set.rir?.let { " · $it RIR" } ?: ""),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )

@@ -6,23 +6,29 @@ A local Android lifting log for nights when you want to get through a workout wi
 
 ## Training
 
-Tap the dumbbell to preview your next session. Pick **Quick** for the first three exercises or choose **Focus mode** during a session to see one movement at a time. Tap a movement picture for a larger reference, cues and an interactive muscle view.
+Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Pick **Quick** for the first three exercises or choose **Focus mode** during a session to see one movement at a time. Tap a movement picture for a larger reference, cues and an interactive muscle view.
 
 | Day | Main lifts | Full session after ramp-up |
 | --- | --- | --- |
-| A | Bench press, pull-up, leg press | 19 sets |
-| B | Shoulder press, Romanian deadlift, chest-supported row | 21 sets |
-| C | Paused bench, pull-up, hack squat | 21 sets |
+| A | Bench press, pull-up, leg press | Up to 18 sets |
+| B | Shoulder press, Romanian deadlift, chest-supported row | Up to 18 sets |
+| C | Paused bench, pull-up, hack squat | Up to 18 sets |
 
 The first six sessions use two working sets per lift. Finishing a workout with at least one working set advances the rotation. Freestyle workouts and warm-ups alone leave it unchanged. The 20-session challenge has no deadline.
 
-Start with loads appropriate for you. Prefilled numbers are editable examples or prior logs. Use the warm-up guide to rehearse a lift with easy sets. RIR means clean reps left in reserve. When all sets reach the top of the range at the same load, consider a small increase if technique and effort allow. The bench calculator assumes a 20 kg bar and matching pairs down to 1.25 kg.
+The next day follows the last completed programmed workout, including Quick sessions. A leads to B, B to C, and C to A, irrespective of the calendar. A resumed workout keeps its original start time.
+
+**Coaching** uses a rule-based estimate for each set. Check the starting loads against your equipment and use the warm-up guide to rehearse a lift. Edit the target to record what you actually lifted. RIR means clean reps left in reserve. Feedback is optional. A missed range or a zero-RIR set can lower the next target.
+
+From session seven, Day A has a top set of 4–5 followed by two sets of 6–8 calculated from the actual first set. Day C uses a separate history for paused bench. Reaching the rep ceiling with reps in reserve or confirming the performance on repeat visits can trigger a weight increase. Lower-body volume builds with completed sets. Repeated struggles or a gap of at least three weeks can reduce the target and number of sets. These are adjustable training suggestions, not guaranteed predictions.
+
+The bench calculator assumes a 20 kg bar and matching pairs down to 1.25 kg.
 
 The bench goal tracks actual weight. Records use the Epley estimate for sets up to 12 reps and exclude warm-ups. Dumbbell weights are per hand. For bodyweight pull-ups, log zero added weight. The anatomical highlights show selected target regions, without measuring activation or recovery.
 
 ## Phone features
 
-- In Settings, preview the 4 × 2 and 2 × 2 widget and request home screen placement. Long press it in the launcher to resize. Tap to return to training.
+- In Settings, preview the 4 × 2 and 2 × 2 widget and request home screen placement. Long press it in the launcher to resize. Tap Start to train immediately or tap the background to review the plan. During a workout, the widget shows elapsed time and Resume. Allow notifications for a separate silent gym clock in the notification shade. Finish the workout to stop the clock.
 - Rest timers follow each movement. Android can delay or suppress alerts if it suspends the app, stops the process or blocks notifications.
 - Workout data lives in Room. Android backup settings may apply. The app has no internet permission. Reference links open in a browser. Export from Settings to share your log as CSV.
 

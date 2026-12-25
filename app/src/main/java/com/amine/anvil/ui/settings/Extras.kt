@@ -18,23 +18,26 @@ import com.amine.anvil.ui.theme.*
 fun WidgetPreview() {
     val context = LocalContext.current
     val manager = AppWidgetManager.getInstance(context)
+    var live by remember { mutableStateOf(false) }
     var wide by remember { mutableStateOf(true) }
     Text("Home screen widget",style=MaterialTheme.typography.titleLarge)
     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        if (wide) FilterChip(live,{ live=!live },{ Text("Live") })
         FilterChip(wide,{ wide=true },{ Text("4 × 2") })
         FilterChip(!wide,{ wide=false },{ Text("2 × 2") })
     }
-    Surface(shape=MaterialTheme.shapes.large,color=Panel) {
-        Box(Modifier.fillMaxWidth().padding(12.dp)) {
-            key(wide) {
+    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        for (running in if (wide) listOf(live) else listOf(false,true)) {
+            key(wide,running) {
                 AndroidView(factory = { ctx ->
-                    TrainingWidget.render(ctx,wide,false,DayType.A,null,7,0,14)
+                    TrainingWidget.render(ctx,wide,DayType.A,"Barbell bench press","60 kg × 5",1,14,
+                        if(running) System.currentTimeMillis()-934000L else null)
                         .apply(ctx,android.widget.FrameLayout(ctx))
-                }, modifier=Modifier.fillMaxWidth(if(wide) 1f else .51f).height(135.dp))
+                }, modifier=Modifier.weight(1f).height(if (wide) 135.dp else 150.dp))
             }
         }
     }
-    Text("Sample preview. Long press the widget on your home screen to resize it.",style=MaterialTheme.typography.bodySmall,color=Muted)
+    Text("Tap Start to begin your next day. Tap the widget background to change workouts.",style=MaterialTheme.typography.bodySmall,color=Muted)
     if(manager.isRequestPinAppWidgetSupported) {
         Button(onClick={ manager.requestPinAppWidget(ComponentName(context,TrainingWidget::class.java),null,null) }) {
             Text("Add to home screen")

@@ -12,7 +12,7 @@ import kotlin.math.roundToInt
 
 @Composable
 fun Warmup(state: SessionState) {
-    Warmup(state.dayType,state.exercises.firstOrNull()?.previous?.firstOrNull()?.weightKg,false)
+    Warmup(state.dayType,state.exercises.firstOrNull()?.prescription?.targets?.firstOrNull()?.kg,false)
 }
 
 @Composable
@@ -22,6 +22,7 @@ fun Warmup(day: DayType, previous: Double?, startOpen: Boolean) {
     var open by rememberSaveable(day) { mutableStateOf(startOpen) }
     val load = previous ?: if (day == DayType.C) 52.5 else 60.0
     fun kg(ratio: Double) = ((load * ratio / 2.5).roundToInt() * 2.5).formatKg()
+    fun dumbbells(fraction: Double) = ((previous ?: 14.0) * fraction / 2.0).roundToInt().coerceAtLeast(1)*2
     val steps = when {
         first == BENCH && load >= 35 -> listOf(
             "20 kg × 10" to "Empty 20 kg bar. Set your feet and touch your chest gently. Rest 45 seconds.",
@@ -29,9 +30,9 @@ fun Warmup(day: DayType, previous: Double?, startOpen: Boolean) {
             "${kg(.83)} kg × 2" to "Two smooth reps. Rest 1–2 min before working sets."
         )
         first == "Dumbbell_Shoulder_Press" -> listOf(
-            "8 easy reps" to "Start with very light dumbbells. Keep your ribs down and wrists over elbows. Rest 45 seconds.",
-            "5 smooth reps" to "Use about half your planned load per hand. Rest 60 seconds.",
-            "2 clean reps" to "About three quarters of your working load. Rest 1–2 minutes."
+            "${dumbbells(.3)} kg each × 8" to "Start with very light dumbbells. Keep your ribs down and wrists over elbows. Rest 45 seconds.",
+            "${dumbbells(.5)} kg each × 5" to "Use about half your planned load per hand. Rest 60 seconds.",
+            "${dumbbells(.75)} kg each × 2" to "About three quarters of your working load. Rest 1–2 minutes."
         )
         else -> listOf("8 easy reps" to "Use a very light load or assistance.", "3 smooth reps" to "Add a little resistance and rest 1–2 minutes.")
     }

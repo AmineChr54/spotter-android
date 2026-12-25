@@ -17,6 +17,8 @@ import kotlinx.coroutines.launch
 
 import com.amine.anvil.domain.BENCH
 import com.amine.anvil.domain.PULLUP
+import com.amine.anvil.domain.Coach
+import com.amine.anvil.data.prefs.SettingsStore
 
 data class TodayState(
     val active: WorkoutEntity? = null,
@@ -26,21 +28,23 @@ data class TodayState(
     val estimate: Double? = null,
     val pullups: Int? = null,
     val recent: List<com.amine.anvil.data.db.WorkoutSummary> = emptyList(),
+    val coach: Coach = Coach(),
+    val grip: String? = null,
+    val live: List<com.amine.anvil.data.db.SetEntity> = emptyList(),
     val ready: Boolean = false,
 )
 
-class TodayViewModel(private val repo: Repository) : ViewModel() {
-    val state = combine(repo.history(), repo.activeWorkout(), repo.workSets()) { history, active, work ->
-        val ids = work.mapTo(mutableSetOf()) { it.workoutId }
-        val completed = history.filter { it.id in ids }.map { it.dayType }
+class TodayViewModel(private val repo: Repository, settings: SettingsStore) : ViewModel() {
+    val state = combine(repo.history(), repo.activeWorkout(), repo.workSets(), settings.grip) { history, active, work, grip ->
+        val coach = Coach(history,work,active?.startedAt ?: System.currentTimeMillis())
         val bench = work.filter { it.exerciseId == BENCH }
         TodayState(
             active = active,
-            suggestion = DayType.next(completed),
-            count = completed.count { DayType.from(it) in DayType.rotation },
+            suggestion = coach.next, count = coach.count, coach = coach, grip = grip,
+            live = work.filter { it.workoutId == active?.id },
             bench = bench.maxOfOrNull { it.weightKg },
             estimate = bench.maxOfOrNull { it.e1rm }?.takeIf { it > 0 },
-            pullups = work.filter { it.exerciseId == PULLUP && it.weightKg == 0.0 }.maxOfOrNull { it.reps },
+            pullups = work.filter { it.exerciseId == PULLUP && !it.assisted && it.weightKg == 0.0 }.maxOfOrNull { it.reps },
             recent = history, ready = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
@@ -48,16 +52,13 @@ class TodayViewModel(private val repo: Repository) : ViewModel() {
     private var opening = false
     fun start(dayType: DayType, short: Boolean, onStarted: (Long) -> Unit) {
         if (opening || !state.value.ready) return
-        val note = if (dayType in DayType.rotation) listOfNotNull(
-            "plan", "short".takeIf { short }, "intro".takeIf { state.value.count < 6 }
-        ).joinToString(",") else null
         opening = true
         viewModelScope.launch {
-            try { onStarted(repo.startOrResume(dayType, note)) } finally { opening = false }
+            try { onStarted(repo.startOrResume(dayType, short)) } finally { opening = false }
         }
     }
 
     companion object {
-        fun factory() = anvilFactory { app: AnvilApp -> TodayViewModel(app.repository) }
+        fun factory() = anvilFactory { app: AnvilApp -> TodayViewModel(app.repository,app.settings) }
     }
 }

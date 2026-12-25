@@ -11,19 +11,12 @@ class ProgramTest {
         assertEquals(DayType.A,DayType.next(listOf("C")))
     }
     @Test fun volumesAndQuickMode() {
-        assertEquals(listOf(19,21,21),DayType.rotation.map { day -> day.lifts(false,false).sumOf { it.sets } })
+        assertEquals(listOf(18,18,18),DayType.rotation.map { day -> day.lifts(false,false).sumOf { it.sets } })
         DayType.rotation.forEach { day ->
             assertEquals(6,day.lifts(true,true).sumOf { it.sets })
             assertEquals(day.lifts(false,false).take(3),day.lifts(true,false))
             assertTrue(day.lifts(false,true).all { it.sets == 2 && it.rir == "2–3" })
         }
-    }
-    @Test fun progressionRequiresAllSetsAtSameLoad() {
-        val bench = DayType.A.lifts(false,false).first()
-        assertTrue(bench.readyToAdd(List(3) { 60.0 to 6 }))
-        assertFalse(bench.readyToAdd(List(2) { 60.0 to 6 }))
-        assertFalse(bench.readyToAdd(listOf(60.0 to 6,60.0 to 6,60.0 to 5)))
-        assertFalse(bench.readyToAdd(listOf(60.0 to 6,60.0 to 6,50.0 to 6)))
     }
     @Test fun gripVariantsUseDistinctLogs() {
         assertEquals(4,grips.keys.map { DayType.B.lifts(false,false,it)[3].id }.distinct().size)

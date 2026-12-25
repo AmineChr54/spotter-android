@@ -258,7 +258,7 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
     val context = LocalContext.current
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { }
+    ) { granted -> if (granted) (context.applicationContext as AnvilApp).refreshClock() }
     LaunchedEffect(Unit) {
         if (ContextCompat.checkSelfPermission(
                 context, Manifest.permission.POST_NOTIFICATIONS

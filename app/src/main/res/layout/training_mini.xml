@@ -1,0 +1,40 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:orientation="vertical"
+    android:background="@drawable/mini_idle" android:clipToOutline="true"
+    android:padding="9dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:orientation="horizontal" android:gravity="center_vertical">
+        <LinearLayout android:orientation="vertical" android:layout_width="0dp" android:layout_weight="0.59"
+            android:layout_height="match_parent" android:paddingStart="4dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/top" android:text="DAY A" android:textSize="11sp"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="0.38"
+                android:gravity="bottom" android:letterSpacing=".07" android:fontFamily="sans-serif-medium"
+                android:textStyle="bold" android:textColor="#544662" android:includeFontPadding="false"
+                android:maxLines="1" android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp" android:autoSizeMaxTextSize="11sp"/>
+            <TextView android:id="@+id/name" android:text="Bench" android:fontFamily="sans-serif-black"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="0.62"
+                android:gravity="center_vertical" android:letterSpacing="-.045" android:includeFontPadding="false"
+                android:textColor="#1B1525" android:textSize="24sp" android:maxLines="1"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="26sp"/>
+            <Chronometer android:id="@+id/elapsed" android:fontFamily="sans-serif-black"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="0.62"
+                android:gravity="center_vertical" android:letterSpacing="-.035" android:includeFontPadding="false"
+                android:textColor="#1B2012" android:textSize="25sp" android:maxLines="1" android:visibility="gone"
+                android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="27sp"/>
+        </LinearLayout>
+        <ImageView android:id="@+id/figure" android:layout_width="0dp" android:layout_weight="0.41"
+            android:layout_height="match_parent" android:scaleType="fitCenter"
+            android:src="@drawable/object0" android:importantForAccessibility="no"/>
+    </LinearLayout>
+    <TextView android:id="@+id/target" android:text="60 kg × 5" android:textColor="#393342"
+        android:layout_width="match_parent" android:layout_height="19dp" android:gravity="center_vertical"
+        android:paddingHorizontal="4dp" android:maxLines="1" android:includeFontPadding="false"
+        android:fontFamily="sans-serif-medium" android:ellipsize="end" android:autoSizeTextType="uniform"
+        android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="13sp"/>
+    <TextView android:id="@+id/action" android:text="▶   Start" android:textColor="#FFFFFF"
+        android:background="@drawable/mini_action" android:gravity="center" android:layout_marginTop="5dp"
+        android:textSize="14sp" android:textStyle="bold" android:layout_width="match_parent" android:layout_height="34dp"
+        android:maxLines="1" android:autoSizeTextType="uniform" android:autoSizeMinTextSize="10sp" android:autoSizeMaxTextSize="14sp"/>
+</LinearLayout>

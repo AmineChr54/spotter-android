@@ -58,3 +58,8 @@ fun formatDuration(startedAt: Long, finishedAt: Long?): String {
     val minutes = TimeUnit.MILLISECONDS.toMinutes(end - startedAt)
     return if (minutes < 60) "${minutes}m" else "${minutes / 60}h ${minutes % 60}m"
 }
+
+fun gymTime(started: Long, now: Long): String {
+    val seconds = ((now-started)/1000).coerceAtLeast(0)
+    return "%02d:%02d:%02d".format(seconds/3600, seconds/60%60, seconds%60)
+}

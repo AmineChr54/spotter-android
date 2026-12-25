@@ -1,5 +1,7 @@
 package com.amine.anvil.ui.session
 
+import com.amine.anvil.domain.Target
+
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -32,8 +34,10 @@ data class SessionExercise(
     val sets: List<SetEntity>,
     val lift: Lift? = null,
     val previous: List<SetEntity> = emptyList(),
+    val prescription: Prescription? = null,
 ) {
     val workingSets: List<SetEntity> get() = sets.filter { !it.isWarmup }
+    val next: Target? get() = prescription?.targets?.getOrNull(workingSets.size)
     val bestE1rmToday: Double get() = sets.maxOfOrNull { it.e1rm } ?: 0.0
 }
 
@@ -53,6 +57,7 @@ data class SessionState(
     val exercises: List<SessionExercise> = emptyList(),
     val loaded: Boolean = false,
     val short: Boolean = false,
+    val stage: String = "",
 ) {
     val totalSets: Int get() = exercises.sumOf { it.workingSets.size }
     val volumeKg: Double
@@ -66,6 +71,8 @@ data class SetDraft(
     val reps: Int,
     val isWarmup: Boolean = false,
     val lastTimeLabel: String? = null,
+    val rir: Int? = null,
+    val assisted: Boolean = false,
 )
 
 class SessionViewModel(
@@ -111,25 +118,26 @@ class SessionViewModel(
     val state: StateFlow<SessionState> = combine(
         repo.workout(workoutId),
         repo.setsForWorkout(workoutId),
-        repo.allExercises(), settings.grip,
-    ) { workout, sets, library, grip ->
+        repo.allExercises(), settings.grip, repo.coaching(),
+    ) { workout, sets, library, grip, coach ->
         if (workout == null) return@combine SessionState(loaded = true)
         val byId = library.associateBy { it.id }
         val day = DayType.from(workout.dayType)
         val short = workout.note?.contains("short") == true
-        val lifts = day.lifts(short, workout.note?.contains("intro") == true, sets.firstOrNull { it.exerciseId in grips }?.exerciseId ?: grip).associateBy { it.id }
+        val lifts = coach.plan(day, short, grip, sets, workout.note?.contains("intro") ?: coach.intro)
+            .associateBy { it.lift.id }
         val grouped = sets.groupBy { it.exerciseId }
         val ordered = lifts.keys + grouped.keys
         SessionState(
-            short = short,
+            short = short, stage = coach.stage,
             workoutId = workout.id,
             dayType = DayType.from(workout.dayType),
             startedAt = workout.startedAt,
             exercises = ordered.mapNotNull { id ->
-                val previous = prior.getOrPut(id) {
+                val previous = lifts[id]?.previous ?: prior.getOrPut(id) {
                     repo.previousWork(id, if (id == BENCH && day in DayType.rotation) day.name else null)
                 }
-                byId[id]?.let { SessionExercise(it, grouped[id].orEmpty(), lifts[id], previous) }
+                byId[id]?.let { SessionExercise(it, grouped[id].orEmpty(), lifts[id]?.lift, previous, lifts[id]) }
             },
             loaded = true,
         )
@@ -159,23 +167,15 @@ class SessionViewModel(
             val here = state.value.exercises.firstOrNull { it.exercise.id == exerciseId }
             val last = here?.workingSets?.lastOrNull()
             val past = here?.previous ?: repo.previousWork(exerciseId, null)
-            val target = here?.lift
-            val base = when {
-                exerciseId == BENCH && state.value.dayType == DayType.C -> 52.5
-                exerciseId == BENCH -> 60.0
-                exercise.equipment == "body only" -> 0.0
-                exercise.perHand -> 10.0
-                else -> 20.0
-            }
-            val weight = last?.weightKg ?: past.firstOrNull()?.weightKg ?: base
-            val reps = last?.reps ?: past.getOrNull(here?.workingSets?.size ?: 0)?.reps
-                ?: target?.low ?: 8
+            val target = here?.next
+            val base = if (exercise.equipment == "body only") 0.0 else if (exercise.perHand) 10.0 else 20.0
             _draft.value = SetDraft(
-                exerciseId, weight, if (target == null) reps else reps.coerceIn(target.low, target.high),
-                lastTimeLabel = listOfNotNull(
-                    target?.let { "${it.low}–${it.high} reps  ·  ${it.rir} RIR" },
-                    past.firstOrNull()?.let { "Last  ${it.weightKg.formatKg()} kg × ${it.reps}" }
-                ).joinToString("   /   ").ifEmpty { null }
+                exerciseId = exerciseId,
+                weightKg = target?.kg ?: last?.weightKg ?: past.firstOrNull()?.weightKg ?: base,
+                reps = target?.reps ?: last?.reps ?: past.firstOrNull()?.reps ?: 8,
+                assisted = target?.assisted ?: last?.assisted ?: past.firstOrNull()?.assisted ?: false,
+                lastTimeLabel = target?.let { "${it.role}  ·  ${it.label(exercise.perHand)}  ·  ${it.rir} RIR" }
+                    ?: past.firstOrNull()?.let { "Last  ${it.weightKg.formatKg()} kg × ${it.reps}" }
             )
         }
     }
@@ -198,6 +198,8 @@ class SessionViewModel(
                 weightKg = draft.weightKg,
                 reps = draft.reps,
                 isWarmup = draft.isWarmup,
+                rir = draft.rir,
+                assisted = draft.assisted,
             )
             if (result.isPersonalRecord && result.previousBest > 0) {
                 val name = repo.exercise(draft.exerciseId)?.name ?: "That lift"

@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 
 @Database(
     entities = [ExerciseEntity::class, WorkoutEntity::class, SetEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 abstract class AnvilDatabase : RoomDatabase() {
@@ -17,6 +17,13 @@ abstract class AnvilDatabase : RoomDatabase() {
     abstract fun setDao(): SetDao
 
     companion object {
+        private val addEffort = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE set_entries ADD COLUMN rir INTEGER")
+                db.execSQL("ALTER TABLE set_entries ADD COLUMN assisted INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         @Volatile private var instance: AnvilDatabase? = null
 
         fun get(context: Context): AnvilDatabase = instance ?: synchronized(this) {
@@ -24,7 +31,7 @@ abstract class AnvilDatabase : RoomDatabase() {
                 context.applicationContext,
                 AnvilDatabase::class.java,
                 "anvil.db",
-            ).build().also { instance = it }
+            ).addMigrations(addEffort).build().also { instance = it }
         }
     }
 }

@@ -12,6 +12,9 @@ import com.amine.anvil.domain.DayType
 import com.amine.anvil.domain.OneRepMax
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.first
+import androidx.room.withTransaction
+import com.amine.anvil.domain.Coach
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -98,23 +101,24 @@ class Repository(private val db: AnvilDatabase) {
             rows.associate { DayType.from(it.dayType) to it.startedAt }
         }
 
-    /**
-     * Resumes an unfinished session of the same type instead of starting a
-     * duplicate. A stale session of a different type gets closed out rather
-     * than left dangling forever.
-     */
     fun workSets() = sets.observeWork()
     suspend fun previousWork(id: String, day: String?) = sets.previousWork(id, day)
 
-    suspend fun startOrResume(dayType: DayType, note: String? = null): Long {
-        val existing = workouts.activeWorkout()
-        if (existing != null) {
-            if (existing.dayType == dayType.name) return existing.id
-            finishWorkout(existing.id)
-        }
-        return workouts.insert(
-            WorkoutEntity(dayType = dayType.name, note = note, startedAt = System.currentTimeMillis())
-        )
+    fun coaching() = kotlinx.coroutines.flow.combine(history(), workSets(), activeWorkout()) { history, work, active ->
+        Coach(history, work, active?.startedAt ?: System.currentTimeMillis())
+    }
+
+    // The launcher, widget and workout picker share a single atomic start operation.
+    suspend fun startOrResume(dayType: DayType? = null, short: Boolean = false): Long = db.withTransaction {
+        workouts.activeWorkout()?.let { return@withTransaction it.id }
+        val coach = Coach(workouts.completed(), sets.completedWork())
+        val day = dayType ?: coach.next
+        val note = if (day in DayType.rotation) listOfNotNull(
+            "plan", "short".takeIf { short }, "intro".takeIf { coach.intro }
+        ).joinToString(",") else null
+        workouts.insert(WorkoutEntity(
+            dayType = day.name, note = note, startedAt = System.currentTimeMillis()
+        ))
     }
 
     /** Empty sessions are dropped so the history stays honest. */
@@ -141,9 +145,11 @@ class Repository(private val db: AnvilDatabase) {
         weightKg: Double,
         reps: Int,
         isWarmup: Boolean,
+        rir: Int? = null,
+        assisted: Boolean = false,
     ): SetResult {
         val previousBest = sets.bestE1rm(exerciseId)
-        val e1rm = OneRepMax.forStorage(weightKg, reps, isWarmup)
+        val e1rm = OneRepMax.forStorage(weightKg, reps, isWarmup || assisted)
         val id = sets.insert(
             SetEntity(
                 workoutId = workoutId,
@@ -151,6 +157,8 @@ class Repository(private val db: AnvilDatabase) {
                 weightKg = weightKg,
                 reps = reps,
                 isWarmup = isWarmup,
+                rir = if (isWarmup) null else rir,
+                assisted = assisted,
                 performedAt = System.currentTimeMillis(),
                 e1rm = e1rm,
             )
@@ -166,7 +174,7 @@ class Repository(private val db: AnvilDatabase) {
     suspend fun deleteSet(id: Long) = sets.delete(id)
 
     suspend fun updateSet(set: SetEntity) = sets.update(
-        set.copy(e1rm = OneRepMax.forStorage(set.weightKg, set.reps, set.isWarmup))
+        set.copy(e1rm = OneRepMax.forStorage(set.weightKg, set.reps, set.isWarmup || set.assisted))
     )
 
     // --- records ---------------------------------------------------------
@@ -182,7 +190,7 @@ class Repository(private val db: AnvilDatabase) {
         val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
         val names = mutableMapOf<String, String>()
         return buildString {
-            appendLine("datetime,workoutId,exercise,weightKg,reps,warmup,e1rm")
+            appendLine("datetime,workoutId,exercise,weightKg,reps,warmup,e1rm,rir,assisted")
             for (s in sets.allSets()) {
                 val name = names.getOrPut(s.exerciseId) {
                     exercises.byId(s.exerciseId)?.name ?: s.exerciseId
@@ -193,7 +201,8 @@ class Repository(private val db: AnvilDatabase) {
                 append(s.weightKg).append(',')
                 append(s.reps).append(',')
                 append(if (s.isWarmup) 1 else 0).append(',')
-                appendLine(s.e1rm)
+                append(s.e1rm).append(',').append(s.rir ?: "").append(',')
+                appendLine(if (s.assisted) 1 else 0)
             }
         }
     }

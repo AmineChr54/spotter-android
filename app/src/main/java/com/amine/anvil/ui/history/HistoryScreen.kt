@@ -44,8 +44,8 @@ class HistoryViewModel(private val repo: Repository) : ViewModel() {
             val name = lift?.name ?: key
             val unit = if (lift?.perHand == true) " kg each" else " kg"
             name to rows.joinToString("   ·   ") { row ->
-                val load = if (row.weightKg == 0.0) "BW" else row.weightKg.formatKg()+unit
-                (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps
+                val load = if (row.assisted) "Assisted" else if (row.weightKg == 0.0) "BW" else row.weightKg.formatKg()+unit
+                (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps + (row.rir?.let { " ($it RIR)" } ?: "")
             }
         }
     }

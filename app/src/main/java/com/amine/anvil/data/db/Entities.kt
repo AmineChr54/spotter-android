@@ -68,4 +68,6 @@ data class SetEntity(
      * Stored rather than computed so PR lookups are a plain SQL MAX().
      */
     val e1rm: Double,
+    val rir: Int? = null,
+    @androidx.room.ColumnInfo(defaultValue = "0") val assisted: Boolean = false,
 )

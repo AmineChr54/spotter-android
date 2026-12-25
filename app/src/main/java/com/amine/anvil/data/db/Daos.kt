@@ -107,7 +107,22 @@ interface WorkoutDao {
         LEFT JOIN set_entries s ON s.workoutId = w.id
         WHERE w.finishedAt IS NOT NULL
         GROUP BY w.id
-        ORDER BY w.startedAt DESC
+        ORDER BY w.startedAt DESC, w.id DESC
+        """
+    )
+    suspend fun completed(): List<WorkoutSummary>
+
+    @Query(
+        """
+        SELECT w.id, w.dayType, w.startedAt, w.finishedAt,
+               COUNT(s.id) AS setCount,
+               COUNT(DISTINCT s.exerciseId) AS exerciseCount,
+               COALESCE(SUM(s.weightKg * s.reps), 0) AS volumeKg
+        FROM workouts w
+        LEFT JOIN set_entries s ON s.workoutId = w.id
+        WHERE w.finishedAt IS NOT NULL
+        GROUP BY w.id
+        ORDER BY w.startedAt DESC, w.id DESC
         """
     )
     fun observeHistory(): Flow<List<WorkoutSummary>>
@@ -117,6 +132,9 @@ data class DayTypeStamp(val dayType: String, val startedAt: Long)
 
 @Dao
 interface SetDao {
+    @Query("SELECT * FROM set_entries WHERE isWarmup = 0 AND workoutId IN (SELECT id FROM workouts WHERE finishedAt IS NOT NULL) ORDER BY performedAt DESC, id DESC")
+    suspend fun completedWork(): List<SetEntity>
+
     @Query("SELECT * FROM set_entries WHERE isWarmup = 0 ORDER BY performedAt DESC, id DESC")
     fun observeWork(): Flow<List<SetEntity>>
 

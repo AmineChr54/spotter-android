@@ -121,12 +121,12 @@ class SessionViewModel(
         repo.workout(workoutId),
         repo.setsForWorkout(workoutId),
         repo.allExercises(), settings.style, repo.coaching(),
-    ) { workout, sets, library, (grip, strict), coach ->
+    ) { workout, sets, library, (swaps, strict), coach ->
         if (workout == null) return@combine SessionState(loaded = true)
         val byId = library.associateBy { it.id }
         val day = DayType.from(workout.dayType)
         val short = workout.note?.contains("short") == true
-        val lifts = coach.plan(day, short, grip, sets, workout.note?.contains("intro") ?: coach.intro, strict)
+        val lifts = coach.plan(day, short, swaps, sets, workout.note?.contains("intro") ?: coach.intro, strict)
             .associateBy { it.lift.id }
         val grouped = sets.groupBy { it.exerciseId }
         val ordered = lifts.keys + grouped.keys
@@ -227,7 +227,7 @@ class SessionViewModel(
         viewModelScope.launch { repo.deleteSet(id) }
     }
 
-    fun chooseGrip(id: String) { viewModelScope.launch { settings.chooseGrip(id) } }
+    fun chooseVariant(slot: String, id: String) { viewModelScope.launch { settings.chooseVariant(slot, id) } }
 
     fun setStrictPullups(value: Boolean) { viewModelScope.launch { settings.setStrictPullups(value) } }
 

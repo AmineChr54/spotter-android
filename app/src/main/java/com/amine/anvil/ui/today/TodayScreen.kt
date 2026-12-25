@@ -87,7 +87,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
     var quick by remember(day) { mutableStateOf(false) }
     val short=if(active==null) quick else active.note?.contains("short")==true
     val plan = remember(state,day,short) {
-        state.coach.plan(day, short, state.grip, state.live, active?.note?.contains("intro") ?: state.coach.intro, state.strictPullups)
+        state.coach.plan(day, short, state.swaps, state.live, active?.note?.contains("intro") ?: state.coach.intro, state.strictPullups)
     }
     val moves = plan.map { it.lift }
     val current = plan.firstNotNullOfOrNull { rx ->
@@ -235,7 +235,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 }
                 "warm" -> {
                     Text("Warm up with me",style=MaterialTheme.typography.headlineMedium)
-                    Warmup(day, plan.firstOrNull()?.targets?.firstOrNull()?.kg) { sheet="" }
+                    Warmup(day, plan.firstOrNull()?.lift, plan.firstOrNull()?.targets?.firstOrNull()?.kg) { sheet="" }
                 }
             }
         }

@@ -74,6 +74,34 @@ class CoachTest {
         assertEquals(listOf(2,3,4),(1..3).map { volume(it) })
     }
 
+    private val incline = "Incline_Dumbbell_Press"
+    private fun incline(coach: Coach, today: List<SetEntity> = emptyList()) =
+        coach.plan(DayType.A,false,current=today).first { it.lift.id == incline }.targets
+
+    @Test fun easySetRaisesTheNextOne() {
+        // 18 kg x 12 with four or more left, planned for 8-12.
+        val next = incline(Coach(),listOf(row(7,18.0,12,4,incline)))[1]
+        assertEquals(20.0,next.kg,0.0)
+        assertEquals(8,next.reps)
+        assertEquals(20.0,incline(Coach(history,work,now),listOf(row(7,18.0,12,4,incline)))[1].kg,0.0)
+    }
+    @Test fun ordinarySetKeepsLoadAndReps() {
+        val next = incline(Coach(),listOf(row(7,18.0,10,3,incline)))[1]
+        assertEquals(18.0,next.kg,0.0)
+        assertEquals(10,next.reps)
+        assertEquals(18.0,incline(Coach(),listOf(row(7,18.0,12,null,incline)))[1].kg,0.0)
+    }
+    @Test fun easyVisitStartsHeavierNextTime() {
+        fun nextVisit(vararg sets: SetEntity) = incline(Coach(history.take(1),sets.toList(),now)).first().kg
+        assertEquals(20.0,nextVisit(row(1,18.0,12,4,incline),row(1,18.0,12,4,incline)),0.0)
+        assertEquals(20.0,nextVisit(row(1,18.0,12,4,incline),row(1,20.0,9,2,incline)),0.0)
+        assertEquals(18.0,nextVisit(row(1,18.0,10,2,incline),row(1,18.0,10,2,incline)),0.0)
+    }
+    @Test fun jumpsStayModest() {
+        val next = Coach().plan(DayType.A,false,current=listOf(row(7,20.0,30,4,LEG_PRESS)))[2].targets[1]
+        assertEquals(22.5,next.kg,0.0)
+    }
+
     @Test fun strictPullupsNeverSuggestAssistance() {
         fun pullups(coach: Coach, strict: Boolean, today: List<SetEntity> = emptyList()) =
             coach.plan(DayType.A,false,current=today,strictPullups=strict).first { it.lift.id == PULLUP }.targets

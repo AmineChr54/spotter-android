@@ -13,6 +13,8 @@ Works well, keep: focus mode, the idea of the warm-up, logging reps plus reps le
 | Pull me out of Instagram when the set is due | Beta switch in Settings, off by default. Spotter opens itself when rest ends, but never during a call or while the microphone is in use (talking to Claude). Needs "Display over other apps" once | open |
 | Warm-up as part of the workout, like focus mode, detailed, by day, 4–5 minutes | Guided steps with timer: 3 min incline walk or stairmaster with arm moves, then 2 drills. Light sets of the first lift follow | open |
 | Normal pull-ups, not assisted | Strict / Assisted switch on the pull-up card, strict by default. In strict mode the coach never suggests assistance, even after a set to failure | open |
+| Different versions of an exercise (machine, dumbbells, bar, pulldown grips) | Variation button on every planned lift. Each version has its own log and weights, the choice is kept. 100 kg on the leg press never turns into a free-weight number | open |
+| Smarter weights: 18 kg × 12 with 4+ left suggested 18 kg again | The next set now goes up right away (here 20 kg × 8), and so does the next workout. About 15% per step at most | open |
 | Shorter rest for biceps, long rest for compounds | Biceps and triceps isolation 90 → 75 seconds. Compounds stay at 2–3 minutes | open |
 | Keep all the data | Already there: every set stores weight, reps, reps left, assisted and time. CSV export in Settings has all of it | done |
 
@@ -37,7 +39,13 @@ Mostly abstracts and search summaries were read, not the full papers.
 ## Ideas, not built
 
 - Softer version of the auto-open: a small floating "Set ready" bubble over the other app instead of switching away.
-- Swap any planned exercise for another one from its card.
+- Beat last time: show the number to beat on each set and celebrate small wins.
+- Voice in the headphones when rest ends: "Set 3, 60 kilos, 6 reps".
+- Forecast date for the 100 kg bench.
+- Weekly streak based on three workouts, so rest days never break it.
+- Muscle map lit up by the sets of the week.
+- Sunday recap with total weight, best set and one goal.
+- More machine types, for example a leg press with a weight stack next to the plate-loaded one.
 - Charts for reps left and weekly volume.
 - A last set to failure (0 left) currently makes the coach ease the weight next time, on every lift. Maybe ignore it when only the last set was to failure.
 
@@ -49,4 +57,5 @@ Mostly abstracts and search summaries were read, not the full papers.
 - [ ] Chime with music playing over Bluetooth: audible, and nothing from the phone speaker
 - [ ] +30s, -30s and stop move or cancel the alarm
 - [ ] Finishing the workout during rest: no alert afterwards
+- [ ] Variation on the leg press and lat pulldown, before and after logging a set
 - [ ] Warm-up in focus mode, days A, B and C, both machines

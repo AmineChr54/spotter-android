@@ -279,7 +279,7 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
     SessionScreen(
         state = state,
         rest = rest,
-        onGrip = vm::chooseGrip,
+        onVariant = vm::chooseVariant,
         onStrictPullups = vm::setStrictPullups,
         onAddExercise = { showPicker = true },
         onAddSet = vm::openDraft,

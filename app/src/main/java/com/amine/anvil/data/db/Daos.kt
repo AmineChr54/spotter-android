@@ -214,6 +214,13 @@ interface SetDao {
     )
     suspend fun lastPerformance(exerciseId: String, excludingWorkoutId: Long): LastPerformance?
 
+    /** Files logged sets under another version of the lift. */
+    @Query("UPDATE set_entries SET exerciseId = :to WHERE workoutId = :workoutId AND exerciseId = :from")
+    suspend fun move(workoutId: Long, from: String, to: String)
+
+    @Query("UPDATE set_entries SET assisted = :assisted WHERE workoutId = :workoutId AND exerciseId = :exerciseId")
+    suspend fun setAssisted(workoutId: Long, exerciseId: String, assisted: Boolean)
+
     @Query("SELECT * FROM set_entries ORDER BY performedAt ASC")
     suspend fun allSets(): List<SetEntity>
 }

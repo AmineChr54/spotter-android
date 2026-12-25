@@ -227,7 +227,14 @@ class SessionViewModel(
         viewModelScope.launch { repo.deleteSet(id) }
     }
 
-    fun chooseVariant(slot: String, id: String) { viewModelScope.launch { settings.chooseVariant(slot, id) } }
+    /** Sets already logged today move along, so a late correction costs one tap. */
+    fun chooseVariant(slot: String, id: String) {
+        val from = state.value.exercises.firstOrNull { it.lift?.slot == slot && it.sets.isNotEmpty() }?.exercise?.id
+        viewModelScope.launch {
+            settings.chooseVariant(slot, id)
+            if (from != null && from != id) repo.moveSets(workoutId, from, id)
+        }
+    }
 
     fun setStrictPullups(value: Boolean) { viewModelScope.launch { settings.setStrictPullups(value) } }
 

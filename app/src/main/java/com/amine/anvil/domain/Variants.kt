@@ -69,6 +69,9 @@ private val families = mapOf(
 private val byId = variants.values.flatten().associateBy { it.id }
 
 fun variantsOf(slot: String): List<Variant> = variants[slot].orEmpty()
+/** Every version of the lift that [id] belongs to, whichever version it is. */
+fun versionsLike(id: String): List<Variant> =
+    variants[id] ?: variants.values.firstOrNull { all -> all.any { it.id == id } }.orEmpty()
 fun variant(id: String): Variant? = byId[id]
 
 /** Bodyweight lifts where assistance and added weight both make sense. */

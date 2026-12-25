@@ -15,6 +15,7 @@ Works well, keep: focus mode, the idea of the warm-up, logging reps plus reps le
 | Normal pull-ups, not assisted | Strict / Assisted switch behind Variation on the pull-up card, strict by default. In strict mode the coach never suggests assistance, even after a set to failure | open |
 | Different versions of an exercise (machine, dumbbells, bar, pulldown grips) | Variation button on every planned lift. Each version has its own log and weights, the choice is kept. 100 kg on the leg press never turns into a free-weight number | open |
 | Smarter weights: 18 kg × 12 with 4+ left suggested 18 kg again | The next set now goes up right away (here 20 kg × 8), and so does the next workout. About 15% per step at most | open |
+| Did another version than the one logged | History, open a workout, tap Correct under a lift. Moves the sets to the right version, and switches pull-ups between strict and assisted | open |
 | Body weight tracker that accounts for clothes, shoes, phone, backpack | Card on the Progress tab. Type the scale value, tap what you wear, see the estimate. Item weights can be corrected, last selection is remembered, 7-day average, chart, CSV | open |
 | Minimalistic: main thing big, the rest hidden | Focus mode is the default. Extra exercise and manual timer sit behind More, Strict / Assisted behind Variation, credits behind one line in Settings | open |
 | Shorter rest for biceps, long rest for compounds | Biceps and triceps isolation 90 → 75 seconds. Compounds stay at 2–3 minutes | open |

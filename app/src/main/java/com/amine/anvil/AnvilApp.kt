@@ -36,7 +36,7 @@ class AnvilApp : Application() {
             repository.activeWorkout().distinctUntilChanged().collect { GymClock.sync(this@AnvilApp,it) }
         }
         appScope.launch {
-            combine(repository.activeWorkout(), repository.workSets(), repository.history(), settings.grip) { _, _, _, _ -> Unit }
+            combine(repository.activeWorkout(), repository.workSets(), repository.history(), settings.style) { _, _, _, _ -> Unit }
                 .conflate().collect { runCatching { TrainingWidget.update(this@AnvilApp) } }
         }
         appScope.launch { ExerciseSeeder(this@AnvilApp, db.exerciseDao()).seedIfNeeded() }
@@ -54,11 +54,18 @@ class AnvilApp : Application() {
         ).apply {
             description = getString(R.string.rest_channel_description)
             setShowBadge(false)
+            // RestAlarm does its own buzz and chime.
+            setSound(null, null)
+            enableVibration(false)
         }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        getSystemService(NotificationManager::class.java).run {
+            // Android ignores changes to an existing channel, so 2.2 needed a new one.
+            deleteNotificationChannel("rest_timer")
+            createNotificationChannel(channel)
+        }
     }
 
     companion object {
-        const val REST_CHANNEL_ID = "rest_timer"
+        const val REST_CHANNEL_ID = "rest_alert"
     }
 }

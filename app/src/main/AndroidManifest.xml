@@ -4,6 +4,10 @@
     <!-- Rest timer buzzes and posts a notification when the countdown ends. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The countdown is a real alarm, so it fires on time while another app is open. -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Lets Spotter come to the front when rest ends. Granted by hand in Settings. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <application
         android:name=".AnvilApp"
@@ -17,6 +21,7 @@
         android:theme="@style/Theme.Anvil">
 
         <activity android:name=".WidgetStartActivity" android:exported="false" android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <receiver android:name=".ui.session.RestReceiver" android:exported="false" />
         <receiver android:name=".TrainingWidget" android:label="Spotter · Next lift" android:exported="false">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/training_widget"/>

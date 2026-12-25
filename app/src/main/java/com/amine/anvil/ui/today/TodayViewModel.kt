@@ -29,18 +29,18 @@ data class TodayState(
     val pullups: Int? = null,
     val recent: List<com.amine.anvil.data.db.WorkoutSummary> = emptyList(),
     val coach: Coach = Coach(),
-    val grip: String? = null,
+    val grip: String? = null, val strictPullups: Boolean = true,
     val live: List<com.amine.anvil.data.db.SetEntity> = emptyList(),
     val ready: Boolean = false,
 )
 
 class TodayViewModel(private val repo: Repository, settings: SettingsStore) : ViewModel() {
-    val state = combine(repo.history(), repo.activeWorkout(), repo.workSets(), settings.grip) { history, active, work, grip ->
+    val state = combine(repo.history(), repo.activeWorkout(), repo.workSets(), settings.style) { history, active, work, (grip, strict) ->
         val coach = Coach(history,work,active?.startedAt ?: System.currentTimeMillis())
         val bench = work.filter { it.exerciseId == BENCH }
         TodayState(
             active = active,
-            suggestion = coach.next, count = coach.count, coach = coach, grip = grip,
+            suggestion = coach.next, count = coach.count, coach = coach, grip = grip, strictPullups = strict,
             live = work.filter { it.workoutId == active?.id },
             bench = bench.maxOfOrNull { it.weightKg },
             estimate = bench.maxOfOrNull { it.e1rm }?.takeIf { it > 0 },

@@ -82,6 +82,7 @@ fun SessionScreen(
     state: SessionState,
     rest: RestState,
     onGrip: (String) -> Unit,
+    onStrictPullups: (Boolean) -> Unit,
     onAddExercise: () -> Unit,
     onAddSet: (String) -> Unit,
     onDeleteSet: (Long) -> Unit,
@@ -92,6 +93,7 @@ fun SessionScreen(
     onBack: () -> Unit,
 ) {
     var focused by rememberSaveable { mutableStateOf(false) }
+    var warm by rememberSaveable(state.workoutId) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val next = state.exercises.firstOrNull { it.lift != null && it.workingSets.size < it.lift.sets }
     LaunchedEffect(focused, next?.exercise?.id) {
@@ -100,6 +102,7 @@ fun SessionScreen(
     var confirmFinish by remember { mutableStateOf(false) }
 
     val target = state.exercises.sumOf { it.lift?.sets ?: 0 }
+    val warming = target > 0 && state.totalSets == 0 && !warm
     val logged = state.exercises.sumOf { minOf(it.lift?.sets ?: 0, it.workingSets.size) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while(true) { delay(1000L); now = System.currentTimeMillis() } }
@@ -174,16 +177,19 @@ fun SessionScreen(
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Tag(if(logged==target) "ALL SETS DONE" else if(state.short) "QUICK SESSION" else "WORKING SETS",Fire)
-                                Text(if(logged==target) "Ready to finish" else if(focused) "One lift at a time" else "$logged of $target complete",style=MaterialTheme.typography.bodyMedium)
+                                Text(if(logged==target) "Ready to finish" else if(focused) (if(warming) "Warm-up first" else "One lift at a time") else "$logged of $target complete",style=MaterialTheme.typography.bodyMedium)
                             }
                             if(next!=null) FilterChip(focused,{focused=!focused},{Text(if(focused)"Show all" else "Focus mode")})
                             else Button({confirmFinish=true}) { Text("Review") }
                         }
                     }
-                    if(target > 0 && state.totalSets == 0) item { Warmup(state) }
-                    items(if(focused && next!=null) listOf(next) else state.exercises, key = { it.exercise.id }) { entry ->
+                    if(warming) item {
+                        Warmup(state.dayType,state.exercises.firstOrNull()?.prescription?.targets?.firstOrNull()?.kg) { warm = true }
+                    }
+                    items(if(focused && warming) emptyList() else if(focused && next!=null) listOf(next) else state.exercises, key = { it.exercise.id }) { entry ->
                         ExerciseBlock(
                             entry = entry, onGrip = onGrip,
+                            strictPullups = state.strictPullups, onStrictPullups = onStrictPullups,
                             onAddSet = { onAddSet(entry.exercise.id) },
                             onDeleteSet = onDeleteSet,
                         )
@@ -287,6 +293,7 @@ private fun RestBar(rest: RestState, onAdjust: (Int) -> Unit, onStop: () -> Unit
 @Composable
 private fun ExerciseBlock(
     entry: SessionExercise, onGrip: (String) -> Unit,
+    strictPullups: Boolean, onStrictPullups: (Boolean) -> Unit,
     onAddSet: () -> Unit,
     onDeleteSet: (Long) -> Unit,
 ) {
@@ -319,7 +326,13 @@ private fun ExerciseBlock(
                 }
             }
             if (entry.exercise.perHand && entry.next == null) Text("Weight per hand", style = MaterialTheme.typography.bodySmall, color = Muted)
-            if (entry.exercise.id == PULLUP) Text("Choose assisted or strict. For strict reps log added weight only.", color = Muted)
+            if (entry.exercise.id == PULLUP) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
+                    FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
+                }
+                if (strictPullups) Text("Bodyweight counts as 0 kg. Log only the weight you add.", color = Muted)
+            }
             if (lift?.id in grips && entry.sets.isEmpty()) {
                 Text("Pick a comfortable grip and keep it consistent. Each grip has its own log.", color = Muted)
                 grips.entries.chunked(2).forEach { pair ->

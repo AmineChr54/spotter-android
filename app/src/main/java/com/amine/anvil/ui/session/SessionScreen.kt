@@ -325,12 +325,11 @@ private fun ExerciseBlock(
                 if (versions.size > 1) TextButton({ choosing = !choosing }) { Text(if (choosing) "Close" else "Variation") }
             }
             if (choosing && lift != null) {
-                if (entry.sets.isEmpty()) {
-                    Text("Each version has its own log and weights. Your choice is kept for next time.", color = Muted)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        versions.forEach { v -> FilterChip(lift.id == v.id, { onVariant(lift.slot, v.id) }, { Text(v.label) }) }
-                    }
-                } else Text("You already logged a set of this version today. Delete it to switch.", color = Muted)
+                Text(if (entry.sets.isEmpty()) "Each version has its own log and weights. Your choice is kept for next time."
+                    else "The sets you logged today move to the version you pick.", color = Muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    versions.forEach { v -> FilterChip(lift.id == v.id, { onVariant(lift.slot, v.id) }, { Text(v.label) }) }
+                }
                 if (lift.id in pullups) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
                     FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })

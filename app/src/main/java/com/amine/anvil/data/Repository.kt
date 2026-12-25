@@ -175,6 +175,11 @@ class Repository(private val db: AnvilDatabase) {
 
     suspend fun deleteSet(id: Long) = sets.delete(id)
 
+    suspend fun moveSets(workoutId: Long, from: String, to: String) = sets.move(workoutId, from, to)
+
+    suspend fun setAssisted(workoutId: Long, exerciseId: String, assisted: Boolean) =
+        sets.setAssisted(workoutId, exerciseId, assisted)
+
     suspend fun updateSet(set: SetEntity) = sets.update(
         set.copy(e1rm = OneRepMax.forStorage(set.weightKg, set.reps, set.isWarmup || set.assisted))
     )

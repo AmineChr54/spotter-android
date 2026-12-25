@@ -3,6 +3,8 @@ package com.amine.anvil.ui.history
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,12 +14,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import kotlinx.coroutines.flow.combine
 import com.amine.anvil.domain.formatKg
+import com.amine.anvil.domain.pullups
+import com.amine.anvil.domain.versionsLike
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,7 +40,10 @@ import com.amine.anvil.ui.common.relativeDays
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+
+data class LoggedLift(val id: String, val name: String, val assisted: Boolean, val sets: String)
 
 class HistoryViewModel(private val repo: Repository) : ViewModel() {
     fun details(id: Long) = combine(repo.setsForWorkout(id),repo.allExercises()) { sets,library ->
@@ -43,13 +52,16 @@ class HistoryViewModel(private val repo: Repository) : ViewModel() {
             val lift = names[key]
             val name = lift?.name ?: key
             val unit = if (lift?.perHand == true) " kg each" else " kg"
-            name to rows.joinToString("   ·   ") { row ->
+            LoggedLift(key, name, rows.any { it.assisted }, rows.joinToString("   ·   ") { row ->
                 val load = if (row.assisted) "Assisted" else if (row.weightKg == 0.0) "BW" else row.weightKg.formatKg()+unit
                 (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps + (row.rir?.let { " ($it RIR)" } ?: "")
-            }
+            })
         }
     }
 
+
+    fun move(workoutId: Long, from: String, to: String) { viewModelScope.launch { repo.moveSets(workoutId, from, to) } }
+    fun setAssisted(workoutId: Long, id: String, value: Boolean) { viewModelScope.launch { repo.setAssisted(workoutId, id, value) } }
 
     val history: StateFlow<List<WorkoutSummary>> = repo.history()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -138,11 +150,32 @@ private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel) {
 
         if(expanded) {
             val rows by remember(session.id) { vm.details(session.id) }.collectAsState(initial=emptyList())
-            rows.forEach { (name, numbers) ->
-                Text(name,Modifier.padding(horizontal=18.dp),style=MaterialTheme.typography.titleMedium)
-                Text(numbers,Modifier.padding(horizontal=18.dp).padding(bottom=18.dp),color=MaterialTheme.colorScheme.primary)
-            }
+            rows.forEach { lift -> LoggedLiftRow(session.id, lift, vm) }
         }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LoggedLiftRow(workoutId: Long, lift: LoggedLift, vm: HistoryViewModel) {
+    var correcting by remember(lift.id) { mutableStateOf(false) }
+    val versions = versionsLike(lift.id)
+    Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(lift.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (versions.isNotEmpty()) TextButton({ correcting = !correcting }) { Text(if (correcting) "Close" else "Correct") }
+        }
+        Text(lift.sets, color = MaterialTheme.colorScheme.primary)
+        if (correcting) {
+            Text("What did you really do?", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                versions.forEach { v -> FilterChip(v.id == lift.id, { if (v.id != lift.id) vm.move(workoutId, lift.id, v.id) }, { Text(v.label) }) }
+            }
+            if (lift.id in pullups) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(!lift.assisted, { vm.setAssisted(workoutId, lift.id, false) }, { Text("Strict") })
+                FilterChip(lift.assisted, { vm.setAssisted(workoutId, lift.id, true) }, { Text("Assisted") })
+            }
         }
     }
 }

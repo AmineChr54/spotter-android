@@ -81,7 +81,7 @@ import kotlin.math.roundToInt
 fun SessionScreen(
     state: SessionState,
     rest: RestState,
-    onGrip: (String) -> Unit,
+    onVariant: (slot: String, id: String) -> Unit,
     onStrictPullups: (Boolean) -> Unit,
     onAddExercise: () -> Unit,
     onAddSet: (String) -> Unit,
@@ -184,11 +184,11 @@ fun SessionScreen(
                         }
                     }
                     if(warming) item {
-                        Warmup(state.dayType,state.exercises.firstOrNull()?.prescription?.targets?.firstOrNull()?.kg) { warm = true }
+                        Warmup(state.dayType,state.exercises.firstOrNull()?.lift,state.exercises.firstOrNull()?.prescription?.targets?.firstOrNull()?.kg) { warm = true }
                     }
                     items(if(focused && warming) emptyList() else if(focused && next!=null) listOf(next) else state.exercises, key = { it.exercise.id }) { entry ->
                         ExerciseBlock(
-                            entry = entry, onGrip = onGrip,
+                            entry = entry, onVariant = onVariant,
                             strictPullups = state.strictPullups, onStrictPullups = onStrictPullups,
                             onAddSet = { onAddSet(entry.exercise.id) },
                             onDeleteSet = onDeleteSet,
@@ -289,10 +289,10 @@ private fun RestBar(rest: RestState, onAdjust: (Int) -> Unit, onStop: () -> Unit
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ExerciseBlock(
-    entry: SessionExercise, onGrip: (String) -> Unit,
+    entry: SessionExercise, onVariant: (slot: String, id: String) -> Unit,
     strictPullups: Boolean, onStrictPullups: (Boolean) -> Unit,
     onAddSet: () -> Unit,
     onDeleteSet: (Long) -> Unit,
@@ -314,7 +314,20 @@ private fun ExerciseBlock(
     Surface(shape = MaterialTheme.shapes.large, color = Panel, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (lift != null) Tag("${if(done) "COMPLETE" else "SET ${count+1} OF ${lift.sets}"}    ·    ${formatClock(lift.rest)} REST", Fire)
-            Text(lift?.title ?: entry.exercise.name, style = MaterialTheme.typography.titleLarge)
+            val versions = lift?.let { variantsOf(it.slot) }.orEmpty()
+            var choosing by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(lift?.title ?: entry.exercise.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (versions.size > 1) TextButton({ choosing = !choosing }) { Text(if (choosing) "Close" else "Variation") }
+            }
+            if (choosing && lift != null) {
+                if (entry.sets.isEmpty()) {
+                    Text("Each version has its own log and weights. Your choice is kept for next time.", color = Muted)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        versions.forEach { v -> FilterChip(lift.id == v.id, { onVariant(lift.slot, v.id) }, { Text(v.label) }) }
+                    }
+                } else Text("You already logged a set of this version today. Delete it to switch.", color = Muted)
+            }
             if (lift != null && !done) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id) { guide = true }
             entry.next?.let { target ->
                 Surface(shape=MaterialTheme.shapes.medium,color=Ink,modifier=Modifier.fillMaxWidth()) {
@@ -326,22 +339,12 @@ private fun ExerciseBlock(
                 }
             }
             if (entry.exercise.perHand && entry.next == null) Text("Weight per hand", style = MaterialTheme.typography.bodySmall, color = Muted)
-            if (entry.exercise.id == PULLUP) {
+            if (entry.exercise.id in pullups) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
                     FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
                 }
                 if (strictPullups) Text("Bodyweight counts as 0 kg. Log only the weight you add.", color = Muted)
-            }
-            if (lift?.id in grips && entry.sets.isEmpty()) {
-                Text("Pick a comfortable grip and keep it consistent. Each grip has its own log.", color = Muted)
-                grips.entries.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        pair.forEach { (id, label) ->
-                            androidx.compose.material3.FilterChip(entry.exercise.id == id, { onGrip(id) }, { Text(label) })
-                        }
-                    }
-                }
             }
             if (entry.previous.isNotEmpty()) {
                 Text("Last   " + entry.previous.joinToString("   ·   ") { if(it.assisted) "Assisted × ${it.reps}" else "${it.weightKg.formatKg()} × ${it.reps}" },

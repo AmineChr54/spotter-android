@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.amine.anvil.domain.PULLDOWN
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -14,17 +16,24 @@ private val Context.dataStore by preferencesDataStore(name = "anvil_settings")
 class SettingsStore(private val context: Context) {
 
     private val gripKey = androidx.datastore.preferences.core.stringPreferencesKey("grip")
-    val grip = context.dataStore.data.map { it[gripKey] ?: "Wide-Grip_Lat_Pulldown" }
+    /** Planned lift id to the version you do. Stored as "slot=version". */
+    val swaps: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
+        // Before 2.2 only the pulldown grip could be changed.
+        listOfNotNull(prefs[gripKey]?.let { PULLDOWN to it }).toMap() +
+            prefs[SWAPS].orEmpty().associate { it.substringBefore("=") to it.substringAfter("=") }
+    }
     /** Strict means the coach never suggests assisted pull-ups. */
     val strictPullups: Flow<Boolean> = context.dataStore.data.map { it[STRICT_PULLUPS] ?: true }
     suspend fun setStrictPullups(value: Boolean) {
         context.dataStore.edit { it[STRICT_PULLUPS] = value }
     }
     /** Everything the coach needs to know about how you do a lift. */
-    val style: Flow<Pair<String, Boolean>> = combine(grip, strictPullups) { grip, strict -> grip to strict }
+    val style: Flow<Pair<Map<String, String>, Boolean>> = combine(swaps, strictPullups) { swaps, strict -> swaps to strict }
 
-    suspend fun chooseGrip(id: String) {
-        context.dataStore.edit { it[gripKey] = id }
+    suspend fun chooseVariant(slot: String, id: String) {
+        context.dataStore.edit { prefs ->
+            prefs[SWAPS] = prefs[SWAPS].orEmpty().filterNot { it.startsWith("$slot=") }.toSet() + "$slot=$id"
+        }
     }
 
     val restSeconds: Flow<Int> =
@@ -69,6 +78,7 @@ class SettingsStore(private val context: Context) {
         private val AUTO_START_REST = booleanPreferencesKey("auto_start_rest")
         private val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         private val HEADPHONE_CHIME = booleanPreferencesKey("headphone_chime")
+        private val SWAPS = stringSetPreferencesKey("swaps")
         private val STRICT_PULLUPS = booleanPreferencesKey("strict_pullups")
         private val OPEN_AFTER_REST = booleanPreferencesKey("open_after_rest")
     }

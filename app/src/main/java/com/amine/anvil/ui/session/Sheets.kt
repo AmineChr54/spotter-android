@@ -88,7 +88,7 @@ fun SetInputSheet(
 
             Spacer(Modifier.height(24.dp))
 
-            if (draft.exerciseId == com.amine.anvil.domain.PULLUP) {
+            if (draft.exerciseId in com.amine.anvil.domain.pullups) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     FilterChip(draft.assisted, { onChange { it.copy(assisted=true,weightKg=0.0) } }, { Text("Assisted") })
                     FilterChip(!draft.assisted, { onChange { it.copy(assisted=false) } }, { Text("Strict / weighted") })

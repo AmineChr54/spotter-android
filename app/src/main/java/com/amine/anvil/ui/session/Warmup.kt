@@ -24,8 +24,8 @@ import kotlin.math.roundToInt
 /** A light set of the first lift. [bar] is the total barbell load, if there is one. */
 private data class LightSet(val title: String, val cue: String, val bar: Double? = null)
 
-private fun lightSets(day: DayType, previous: Double?): List<LightSet> {
-    val first = day.lifts(false,false).firstOrNull()?.id
+private fun lightSets(day: DayType, lift: Lift?, previous: Double?): List<LightSet> {
+    val first = lift?.id
     val load = previous ?: if (day == DayType.C) 52.5 else 60.0
     fun kg(ratio: Double) = (load * ratio / 2.5).roundToInt() * 2.5
     fun dumbbells(fraction: Double) = ((previous ?: 14.0) * fraction / 2.0).roundToInt().coerceAtLeast(1)*2
@@ -35,8 +35,8 @@ private fun lightSets(day: DayType, previous: Double?): List<LightSet> {
             LightSet("${kg(.67).formatKg()} kg × 5","Repeat the same bar path. Rest 60 seconds.",kg(.67)),
             LightSet("${kg(.83).formatKg()} kg × 2","Two smooth reps. Rest 1–2 min before working sets. Use a spotter or safeties.",kg(.83)),
         )
-        first == "Dumbbell_Shoulder_Press" -> listOf(
-            LightSet("${dumbbells(.3)} kg each × 8","Very light. Keep your ribs down and wrists over elbows. Rest 45 seconds."),
+        first != null && variant(first)?.perHand == true -> listOf(
+            LightSet("${dumbbells(.3)} kg each × 8","Very light. Keep your wrists over your elbows. Rest 45 seconds."),
             LightSet("${dumbbells(.5)} kg each × 5","About half your planned load per hand. Rest 60 seconds."),
             LightSet("${dumbbells(.75)} kg each × 2","About three quarters of your working load. Rest 1–2 minutes."),
         )
@@ -51,11 +51,11 @@ private fun lightSets(day: DayType, previous: Double?): List<LightSet> {
  * because you have to walk over and get into position first.
  */
 @Composable
-fun Warmup(day: DayType, previous: Double?, onDone: () -> Unit) {
+fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
     val context = LocalContext.current
     var machine by rememberSaveable(day) { mutableStateOf(day.warmupMachine) }
     val steps = remember(day,machine) { day.warmup(machine) }
-    val light = remember(day,previous) { lightSets(day,previous) }
+    val light = remember(day,lift,previous) { lightSets(day,lift,previous) }
     val total = steps.size + light.size
     var index by rememberSaveable(day) { mutableIntStateOf(0) }
     // Wall-clock deadline while running, 0 while paused.

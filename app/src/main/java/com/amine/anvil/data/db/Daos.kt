@@ -235,3 +235,11 @@ interface BodyWeightDao {
     @Query("SELECT * FROM body_weights ORDER BY measuredAt DESC, id DESC")
     fun observeAll(): Flow<List<BodyWeightEntity>>
 }
+
+@Dao
+interface CheckinDao {
+    @Upsert suspend fun save(entry: CheckinEntity)
+
+    @Query("SELECT * FROM checkins ORDER BY answeredAt DESC")
+    fun observeAll(): Flow<List<CheckinEntity>>
+}

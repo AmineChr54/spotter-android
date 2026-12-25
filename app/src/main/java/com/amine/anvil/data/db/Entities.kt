@@ -85,3 +85,19 @@ data class BodyWeightEntity(
     val bodyKg get() = scaleKg - extrasKg
     val worn get() = items.split("|").filter { it.isNotBlank() }.toSet()
 }
+
+/** How you felt when a workout started. Answers other than energy are optional labels. */
+@Entity(
+    tableName = "checkins",
+    foreignKeys = [ForeignKey(entity = WorkoutEntity::class, parentColumns = ["id"],
+        childColumns = ["workoutId"], onDelete = ForeignKey.CASCADE)],
+)
+data class CheckinEntity(
+    @PrimaryKey val workoutId: Long,
+    /** One to five. */
+    val energy: Int,
+    val meal: String?,
+    val coffee: String?,
+    val crowd: String?,
+    val answeredAt: Long,
+)

@@ -6,8 +6,9 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [ExerciseEntity::class, WorkoutEntity::class, SetEntity::class, BodyWeightEntity::class],
-    version = 3,
+    entities = [ExerciseEntity::class, WorkoutEntity::class, SetEntity::class, BodyWeightEntity::class,
+        CheckinEntity::class],
+    version = 4,
     exportSchema = true,
 )
 abstract class AnvilDatabase : RoomDatabase() {
@@ -16,6 +17,7 @@ abstract class AnvilDatabase : RoomDatabase() {
     abstract fun workoutDao(): WorkoutDao
     abstract fun setDao(): SetDao
     abstract fun bodyWeightDao(): BodyWeightDao
+    abstract fun checkinDao(): CheckinDao
 
     companion object {
         private val addEffort = object : androidx.room.migration.Migration(1, 2) {
@@ -34,6 +36,16 @@ abstract class AnvilDatabase : RoomDatabase() {
             }
         }
 
+        private val addCheckins = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `checkins` (`workoutId` INTEGER NOT NULL, `energy` INTEGER NOT NULL, " +
+                        "`meal` TEXT, `coffee` TEXT, `crowd` TEXT, `answeredAt` INTEGER NOT NULL, PRIMARY KEY(`workoutId`), " +
+                        "FOREIGN KEY(`workoutId`) REFERENCES `workouts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )"
+                )
+            }
+        }
+
         @Volatile private var instance: AnvilDatabase? = null
 
         fun get(context: Context): AnvilDatabase = instance ?: synchronized(this) {
@@ -41,7 +53,7 @@ abstract class AnvilDatabase : RoomDatabase() {
                 context.applicationContext,
                 AnvilDatabase::class.java,
                 "anvil.db",
-            ).addMigrations(addEffort, addBodyWeight).build().also { instance = it }
+            ).addMigrations(addEffort, addBodyWeight, addCheckins).build().also { instance = it }
         }
     }
 }

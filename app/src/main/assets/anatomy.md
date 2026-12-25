@@ -49,7 +49,8 @@ There is no warranty for either. This is not a medical device and must not be us
 Adapted from Écorché by Charleeh, https://github.com/Charleeh/ecorche, with the sources credited above. The result, `anatomy.bin`, is licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 
 - The meshes were grouped into training regions and parts hidden inside the body were removed.
-- The muscles were enlarged to a more athletic build. Ten displacement channels were added so the size of each region can be adjusted.
+- The muscles were enlarged to a more athletic build. Eleven displacement channels were added so the size of each region can be adjusted.
+- The skull, face, teeth, eyes and ears were replaced by one smooth, blank head shape computed from their outline.
 - Colours were replaced and ambient occlusion was baked again. Positions, colours and indices were repacked. The renderer applies custom shading and highlights.
 
 "Body Male - Realistic" from Human Base Meshes 1.4.1 by Blender Studio (CC0 1.0, https://www.blender.org/download/demo-files/#assets) guided where and in which direction the muscles grow. None of its geometry is included.

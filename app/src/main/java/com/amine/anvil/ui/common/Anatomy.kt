@@ -50,8 +50,8 @@ private fun targets(day: DayType, quick: Boolean): Set<Int> = when {
 private class Part(val name: String, val regions: Set<Int>, val back: Boolean = false)
 
 private val parts = listOf(
-    Part("Traps", setOf(16), true), Part("Shoulders", setOf(2)), Part("Chest", setOf(1)), Part("Arms", setOf(3, 4)),
-    Part("Forearms", setOf(13)), Part("Back", setOf(5, 6, 16), true), Part("Waist", setOf(11)),
+    Part("Traps", setOf(16), true), Part("Shoulders", setOf(2)), Part("Chest", setOf(1)), Part("Biceps", setOf(3)),
+    Part("Triceps", setOf(4), true), Part("Forearms", setOf(13)), Part("Back", setOf(5, 6, 16), true), Part("Waist", setOf(11)),
     Part("Glutes", setOf(9), true), Part("Thighs", setOf(7, 8, 14)), Part("Calves", setOf(10), true),
 )
 

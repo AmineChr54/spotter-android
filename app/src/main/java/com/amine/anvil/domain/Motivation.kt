@@ -40,7 +40,8 @@ data class NextSet(val title: String, val target: Target, val number: Int, val e
         val load = when {
             target.assisted -> "assisted"
             target.kg == 0.0 -> "bodyweight"
-            else -> "${target.kg.formatKg()} kilos" + if (each) " per hand" else ""
+            // The voice is English, so a German decimal comma would be read as a pause.
+            else -> "${target.kg.formatKg().replace(',', '.')} kilos" + if (each) " per hand" else ""
         }
         return (if (switch) "Next, ${title.replace("·", ",")}. " else "") + "Set $number. $load, ${target.reps} reps."
     }

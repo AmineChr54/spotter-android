@@ -30,6 +30,11 @@ class MotivationTest {
         assertEquals("Set 2. 60 kilos, 5 reps.",second.spoken)
         val moved = nextSet(plan,listOf(set(60.0,5),set(60.0,5,n=2)))!!
         assertEquals("Next, Pull-up. Set 1. bodyweight, 5 reps.",moved.spoken)
+        val before = java.util.Locale.getDefault()
+        try {
+            java.util.Locale.setDefault(java.util.Locale.GERMANY)
+            assertEquals("Set 2. 67.5 kilos, 5 reps.",NextSet("Bench",Target(67.5,5,2,""),2,false,false).spoken)
+        } finally { java.util.Locale.setDefault(before) }
         // Out of order: stay with the leg press that was just started.
         assertEquals("Leg press",nextSet(plan,listOf(set(100.0,8,LEG_PRESS)))!!.title)
         val all = plan.flatMap { rx -> rx.targets.map { set(it.kg,it.reps,rx.lift.id) } }

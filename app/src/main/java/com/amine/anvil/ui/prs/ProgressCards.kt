@@ -78,7 +78,7 @@ private fun MuscleMap(state: ProgressState, close: () -> Unit) {
         Surface(shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Last 7 days", style = MaterialTheme.typography.headlineSmall)
-                Text("Trained muscles light up  ·  Drag to rotate", color = Fire)
+                Text("Trained muscles  ·  Drag to rotate", color = Fire)
                 WeekFigure(state.trained, Modifier.fillMaxWidth().weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     state.muscles.entries.chunked((mainMuscles.size + 1) / 2).forEach { half ->

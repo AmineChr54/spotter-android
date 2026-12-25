@@ -107,6 +107,18 @@ Opinion based on stretch, feel and ease of adding weight. Read from the video ca
 
 Two rankings are ahead of the evidence. The cable lateral raise did not beat dumbbells in the [2025 trial](https://pubmed.ncbi.nlm.nih.gov/40692697/). Preacher over incline rests on [one study](https://pubmed.ncbi.nlm.nih.gov/37559762/) that found no significant difference between the groups, and newer trials show each has its own strength.
 
+## More findings, not needed for the picks
+
+- **Chest:** dumbbell press and dumbbell fly [grew the chest the same](https://pubmed.ncbi.nlm.nih.gov/43044059/) in 26 trained men over 10 weeks. In an [EMG test](https://pubmed.ncbi.nlm.nih.gov/27669189/) of 19 men, dumbbells had more chest and less triceps activity than the barbell.
+- **Free weights vs machines:** [8 weeks, 46 people](https://pubmed.ncbi.nlm.nih.gov/32358310/), same biceps and thigh growth.
+- **Squat vs leg press:** [10 weeks](https://pubmed.ncbi.nlm.nih.gov/27735888/), squats carried over better to squat strength. It is not a direct test of thigh growth.
+- **Squats miss one thigh muscle:** in [63 untrained women](https://pubmed.ncbi.nlm.nih.gov/41379528/) the leg extension grew the front thigh muscle (rectus femoris) far more than the Smith squat, the squat grew the lower outer thigh more. The plan has no leg extension, a possible idea for later.
+- **Romanian deadlift:** standing on a step raised [back-of-body activity](https://pubmed.ncbi.nlm.nih.gov/35162922/) in 10 bodybuilders, probably through the longer range.
+- **Lats:** a [2026 review of 23 EMG studies](https://pubmed.ncbi.nlm.nih.gov/42647355/) favors pulling down in front of the head. For seated rows, a narrower grip and elbows closer to the body each looked better.
+- **Curls:** the EZ bar had slightly more [biceps and forearm activity](https://pubmed.ncbi.nlm.nih.gov/30013836/) than dumbbells, straight bar and EZ bar were close. Preacher and behind-the-body cable curls [grew the arms the same](https://pubmed.ncbi.nlm.nih.gov/40082069/) in 15 men.
+- **Calves:** toes out favored the inner head, toes in the outer head, in [22 young men](https://pubmed.ncbi.nlm.nih.gov/32735428/).
+- **Nippard's tips:** hammer curls on a preacher bench, lateral raise cable at about hand height, reverse pec deck sitting sideways one arm at a time. In a self-test at the same weight, the straight bar pushdown gave 16 reps and the rope 12. Opinion or one person only.
+
 ## How far to trust this
 
 - **EMG:** a [2022 paper](https://pubmed.ncbi.nlm.nih.gov/35006527/) concludes it is not a validated predictor of muscle growth. Small EMG differences should not decide anything.

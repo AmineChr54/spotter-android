@@ -53,7 +53,6 @@ private val parts = listOf(
     Part("Traps", setOf(16), true), Part("Shoulders", setOf(2)), Part("Chest", setOf(1)), Part("Arms", setOf(3, 4)),
     Part("Forearms", setOf(13)), Part("Back", setOf(5, 6, 16), true), Part("Waist", setOf(11)),
     Part("Glutes", setOf(9), true), Part("Thighs", setOf(7, 8, 14)), Part("Calves", setOf(10), true),
-    Part("Leanness", emptySet()),
 )
 
 /** Slider values from -10 to 10. Kept in the no-backup folder, so they never leave the device. */
@@ -147,7 +146,7 @@ private object Smooth : GLSurfaceView.EGLConfigChooser {
 
 /**
  * anatomy.bin, little endian: "BODY", version, vertex, triangle and channel counts, one amplitude in metres per
- * channel, then planar vertex data (position, direction, colour, shadow, shorts, hair, gloss, region, channels)
+ * channel, then planar vertex data (position, direction, colour, shadow, region, channels)
  * and the triangle indices as differences.
  */
 private class Mesh(bytes: ByteArray) {
@@ -162,35 +161,47 @@ private class Mesh(bytes: ByteArray) {
 
     init {
         val data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-        require(data.int == 0x59444F42 && data.int == 1) { "Unknown anatomy.bin" }
+        require(data.int == 0x59444F42 && data.int == 2) { "Unknown anatomy.bin" }
         val n = data.int
         val triangles = data.int
         val count = data.int
         vertices = n
         amplitude = FloatArray(count) { data.float }
         base = FloatArray(n * 3)
-        for (axis in 0..2) for (v in 0 until n) base[v * 3 + axis] = data.short / 38000f
-        fun plane() = ByteArray(n).also { data.get(it) }
-        val towards = Array(3) { plane() }
-        direction = ByteArray(n * 3) { towards[it % 3][it / 3] }
-        val planes = Array(7) { plane() }
-        paint = ByteBuffer.allocateDirect(n * 8).order(ByteOrder.nativeOrder())
-        for (v in 0 until n) {
-            for (k in 0..6) paint.put(planes[k][v])
-            paint.put(0)
+        val line = ShortArray(n)
+        for (axis in 0..2) {
+            data.asShortBuffer().get(line)
+            data.position(data.position() + n * 2)
+            var i = axis
+            for (value in line) { base[i] = value / 38000f; i += 3 }
         }
-        paint.rewind()
+        fun plane() = ByteArray(n).also { data.get(it) }
+        fun woven(width: Int): ByteArray {
+            val all = ByteArray(n * width)
+            for (k in 0 until width) {
+                val one = plane()
+                var i = k
+                for (value in one) { all[i] = value; i += width }
+            }
+            return all
+        }
+        direction = woven(3)
+        val colours = woven(4)
+        paint = ByteBuffer.allocateDirect(colours.size).order(ByteOrder.nativeOrder())
+        paint.put(colours).rewind()
         region = plane()
         channels = Array(count) { plane() }
         var last = 0
-        indices = IntArray(triangles * 3) { last += data.int; last }
+        indices = IntArray(triangles * 3)
+        data.asIntBuffer().get(indices)
+        for (i in indices.indices) { last += indices[i]; indices[i] = last }
     }
 
     /** Moves every vertex along its direction by the weighted channels and rebuilds the normals. */
     fun build(shape: FloatArray, points: FloatArray, normals: FloatArray) {
         base.copyInto(points)
         for (c in channels.indices) {
-            val value = weight(c, shape)
+            val value = shape[c] / 10f
             if (value == 0f) continue
             val scale = value * amplitude[c] / 127f / 127f
             val weights = channels[c]
@@ -218,16 +229,6 @@ private class Mesh(bytes: ByteArray) {
         for (i in normals.indices step 3) {
             val length = sqrt(normals[i] * normals[i] + normals[i + 1] * normals[i + 1] + normals[i + 2] * normals[i + 2])
             if (length > 0f) { normals[i] /= length; normals[i + 1] /= length; normals[i + 2] /= length }
-        }
-    }
-
-    /** The first ten channels have their own slider. Leanness trades the last two, body fat and muscle definition. */
-    private fun weight(channel: Int, shape: FloatArray): Float {
-        val lean = shape[10] / 10f
-        return when (channel) {
-            10 -> if (lean > 0) -.35f * lean else -lean
-            11 -> if (lean > 0) .9f * lean else .85f * lean
-            else -> shape[channel] / 10f
         }
     }
 
@@ -270,6 +271,7 @@ private class Body(val context: Context) : GLSurfaceView.Renderer {
     private lateinit var points: FloatArray
     private lateinit var normals: FloatArray
     private lateinit var glow: FloatArray
+    private lateinit var packed: IntArray
     private lateinit var vertexData: ByteBuffer
 
     override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
@@ -277,6 +279,7 @@ private class Body(val context: Context) : GLSurfaceView.Renderer {
         val n = mesh.vertices
         points = FloatArray(n * 3)
         normals = FloatArray(n * 3)
+        packed = IntArray(n * 5)
         vertexData = ByteBuffer.allocateDirect(n * 20).order(ByteOrder.nativeOrder())
         shownShape = null
         shownLit = null
@@ -290,11 +293,9 @@ private class Body(val context: Context) : GLSurfaceView.Renderer {
         glEnableVertexAttribArray(1)
         glVertexAttribPointer(1, 4, GL_SHORT, true, 20, 12)
         glBindBuffer(GL_ARRAY_BUFFER, buffers[1])
-        glBufferData(GL_ARRAY_BUFFER, n * 8, mesh.paint, GL_STATIC_DRAW)
+        glBufferData(GL_ARRAY_BUFFER, n * 4, mesh.paint, GL_STATIC_DRAW)
         glEnableVertexAttribArray(2)
-        glVertexAttribPointer(2, 3, GL_UNSIGNED_BYTE, true, 8, 0)
-        glEnableVertexAttribArray(3)
-        glVertexAttribPointer(3, 4, GL_UNSIGNED_BYTE, true, 8, 3)
+        glVertexAttribPointer(2, 4, GL_UNSIGNED_BYTE, true, 4, 0)
         val order = ByteBuffer.allocateDirect(mesh.indices.size * 4).order(ByteOrder.nativeOrder())
         order.asIntBuffer().put(mesh.indices)
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers[2])
@@ -310,54 +311,45 @@ private class Body(val context: Context) : GLSurfaceView.Renderer {
         shader(GL_VERTEX_SHADER, """#version 300 es
             layout(location=0) in vec3 pos;
             layout(location=1) in vec4 normal;
-            layout(location=2) in vec3 paint;
-            layout(location=3) in vec4 matter;
+            layout(location=2) in vec4 paint;
             uniform float a, aspect;
-            out vec3 N, base;
-            out vec4 m;
-            out float hit, high;
+            out vec3 N;
+            out vec4 base;
+            out float hit;
             void main(){
                 float c=cos(a), s=sin(a);
                 mat3 turn=mat3(c,0.,-s, 0.,1.,0., s,0.,c);
                 vec3 p=turn*pos;
-                gl_Position=vec4(p.x*aspect,p.y,-p.z, max(.915,.475*aspect)*(1.-p.z/4.));
+                gl_Position=vec4(p.x*aspect,p.y,-p.z, max(.905,.385*aspect)*(1.-p.z/4.));
                 N=turn*normal.xyz;
-                hit=normal.w; high=pos.y; base=paint; m=matter;
+                hit=normal.w; base=paint;
             }""")
         shader(GL_FRAGMENT_SHADER, """#version 300 es
             precision highp float;
-            in vec3 N, base;
-            in vec4 m;
-            in float hit, high;
+            in vec3 N;
+            in vec4 base;
+            in float hit;
             out vec4 color;
             float ggx(vec3 n, vec3 l, float rough){
                 vec3 h=normalize(l+vec3(0.,0.,1.));
                 float k=rough*rough, d=max(dot(n,h),0.); d=d*d*(k*k-1.)+1.;
                 return k*k/(d*d)*max(dot(n,l),0.);
             }
-            float edge(float v){ float w=max(fwidth(v),.02); return smoothstep(.5-w,.5+w,v); }
             void main(){
                 vec3 n=normalize(N);
-                float shade=m.x*m.x, cloth=edge(m.y), hair=smoothstep(.15,.85,m.z)*.93, eye=m.w, on=edge(hit);
-                vec3 skin=pow(base,vec3(2.2));
-                vec3 fabric=mix(vec3(.052,.054,.070),vec3(.020,.021,.028),smoothstep(.80,.99,m.y));
-                vec3 c=mix(mix(skin,vec3(.030,.021,.016),hair),fabric,cloth);
-                c=mix(c,mix(vec3(.33,.17,.83),vec3(.20,.10,.56),cloth*.6),on*.86);
-                float soft=(1.-cloth)*(1.-hair)*(1.-eye);
-                // Red light travels further through skin, so its shadow edge is wider.
-                vec3 wrap=mix(vec3(.08),mix(vec3(.24,.11,.07),vec3(.16,.12,.22),on),soft);
+                float shade=base.a*base.a, on=smoothstep(.25,.75,hit);
+                vec3 c=pow(base.rgb,vec3(2.2));
+                // Tendons stay a little paler inside a lit muscle.
+                c=mix(c,mix(vec3(.36,.19,.86),vec3(.62,.48,.95),smoothstep(.22,.60,c.g)),on*.9);
                 vec3 key=normalize(vec3(-.52,.80,.42)), fill=normalize(vec3(.85,.10,.55));
                 vec3 rimL=normalize(vec3(-.85,.25,-.45)), rimR=normalize(vec3(.80,.45,-.42));
-                vec3 lit=max((dot(n,key)+wrap)/(1.+wrap),0.)*vec3(1.72,1.60,1.45)*mix(.35,1.,shade);
-                lit+=max((dot(n,fill)+wrap)/(1.+wrap),0.)*vec3(.27,.27,.30)*shade;
-                lit+=mix(vec3(.12,.095,.085),vec3(.25,.25,.28),n.y*.5+.5)*shade;
+                vec3 lit=max((dot(n,key)+.14)/1.14,0.)*vec3(1.95,1.90,1.84)*mix(.3,1.,shade);
+                lit+=max((dot(n,fill)+.14)/1.14,0.)*vec3(.34,.38,.48)*shade;
+                lit+=mix(vec3(.10,.09,.12),vec3(.30,.32,.38),n.y*.5+.5)*shade;
                 float side=1.-max(n.z,0.), graze=pow(side,4.);
-                vec3 rim=(max(dot(n,rimL),0.)*vec3(.50,.50,.62)+max(dot(n,rimR),0.)*vec3(.72,.66,.64))*shade*smoothstep(.15,.9,side);
-                float rough=mix(mix(.52,.62,cloth),.75,hair);
-                rough=mix(rough,.12,eye);
-                float gloss=(ggx(n,key,rough)*.8+ggx(n,fill,rough)*.35)*(.04+.35*graze)*shade;
-                vec3 x=c*(lit+rim*1.1)+vec3(gloss)*mix(1.,.45,max(cloth,hair))+rim*graze*.10;
-                x*=.92;
+                vec3 rim=(max(dot(n,rimL),0.)*vec3(.55,.55,.80)+max(dot(n,rimR),0.)*vec3(.70,.70,.80))*shade*smoothstep(.15,.9,side);
+                float gloss=(ggx(n,key,.50)+ggx(n,fill,.50)*.35)*(.045+.35*graze)*shade;
+                vec3 x=c*(lit+rim*1.3)+vec3(gloss)+rim*graze*.10;
                 x=x*(2.51*x+.03)/(x*(2.43*x+.59)+.14);
                 color=vec4(pow(clamp(x,0.,1.),vec3(1./2.2)),1.);
             }""")
@@ -381,14 +373,19 @@ private class Body(val context: Context) : GLSurfaceView.Renderer {
         if (newLit != shownLit) glow = mesh.highlight(newLit)
         shownShape = newShape
         shownLit = newLit
-        vertexData.clear()
+        var i = 0
+        var o = 0
         for (v in 0 until mesh.vertices) {
-            val i = v * 3
-            vertexData.putFloat(points[i]).putFloat(points[i + 1]).putFloat(points[i + 2])
-            for (k in 0..2) vertexData.putShort((normals[i + k] * 32767f).toInt().toShort())
-            vertexData.putShort((glow[v] * 32767f).toInt().toShort())
+            packed[o] = points[i].toRawBits()
+            packed[o + 1] = points[i + 1].toRawBits()
+            packed[o + 2] = points[i + 2].toRawBits()
+            // Two little-endian shorts per int: normal x and y, then normal z and highlight.
+            packed[o + 3] = ((normals[i] * 32767f).toInt() and 0xFFFF) or ((normals[i + 1] * 32767f).toInt() shl 16)
+            packed[o + 4] = ((normals[i + 2] * 32767f).toInt() and 0xFFFF) or ((glow[v] * 32767f).toInt() shl 16)
+            i += 3
+            o += 5
         }
-        vertexData.rewind()
+        vertexData.asIntBuffer().put(packed)
         glBindBuffer(GL_ARRAY_BUFFER, stream)
         glBufferData(GL_ARRAY_BUFFER, vertexData.capacity(), vertexData, GL_DYNAMIC_DRAW)
     }

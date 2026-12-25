@@ -74,6 +74,18 @@ class CoachTest {
         assertEquals(listOf(2,3,4),(1..3).map { volume(it) })
     }
 
+    @Test fun strictPullupsNeverSuggestAssistance() {
+        fun pullups(coach: Coach, strict: Boolean, today: List<SetEntity> = emptyList()) =
+            coach.plan(DayType.A,false,current=today,strictPullups=strict).first { it.lift.id == PULLUP }.targets
+        val failed = Coach(history,work+List(2) { row(4,0.0,6,0,PULLUP) },now)
+        val assisted = Coach(history,work+List(2) { row(4,0.0,8,2,PULLUP).copy(assisted=true) },now)
+        for (coach in listOf(Coach(),failed,assisted)) {
+            assertTrue(pullups(coach,true).none { it.assisted })
+            assertTrue(pullups(coach,true,listOf(row(7,0.0,4,0,PULLUP))).none { it.assisted })
+        }
+        assertTrue(pullups(failed,false).all { it.assisted })
+    }
+
     @Test fun strictBaselineExcludesAssistance() {
         val extra = listOf(row(4,0.0,12,2,PULLUP).copy(assisted=true),row(1,0.0,5,2,PULLUP))
         assertEquals(5,Coach(history,work+extra,now).pullupBest)

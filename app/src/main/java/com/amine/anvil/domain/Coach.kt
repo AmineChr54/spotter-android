@@ -68,7 +68,8 @@ class Coach(
         }.take(3).toList()
 
     fun plan(day: DayType, short: Boolean, grip: String? = null,
-             current: List<SetEntity> = emptyList(), foundation: Boolean = intro): List<Prescription> {
+             current: List<SetEntity> = emptyList(), foundation: Boolean = intro,
+             strictPullups: Boolean = true): List<Prescription> {
         val activeGrip = current.firstOrNull { it.exerciseId in grips }?.exerciseId ?: grip
         return day.lifts(short, foundation, activeGrip).map { base ->
             val past = visits(base.id,day)
@@ -121,7 +122,7 @@ class Coach(
             val room = rows.take(enough).all { (it.rir ?: 0) >= 2 } || repeat
             val increase = !foundation && !reset && !miss && capped && effortOK && room &&
                 (baseWeight == 0.0 || step <= baseWeight * .101 || repeat)
-            val assisted = body && when {
+            val assisted = body && !strictPullups && when {
                 first == null -> true
                 first.assisted -> !increase
                 baseWeight == 0.0 && (miss || stale) -> true
@@ -137,11 +138,12 @@ class Coach(
             val reason = when {
                 stale -> "Three weeks away from this lift. Start lighter and check your form."
                 reset -> "Two tough sessions. Fewer sets and more reps in reserve today."
+                first == null && body && strictPullups -> "Strict reps. Stop with $reserve clean reps left."
                 first == null && body -> "Start with support. Choose strict if these are easy without help."
                 first == null -> "Starting estimate. Adjust to the equipment and leave $reserve clean reps."
                 miss -> "Last time you missed the range or reached failure. Ease back."
                 foundation -> "Build a baseline. Keep 2–3 clean reps in reserve."
-                increase && first.assisted -> "Assisted reps are solid. Try a strict set and use help if needed."
+                increase && first.assisted && !strictPullups -> "Assisted reps are solid. Try a strict set and use help if needed."
                 increase -> "You cleared the range. Try one weight step up."
                 capped -> "Repeat this load. Confirm two clean reps left before increasing."
                 else -> "Build reps at your last load before increasing weight."
@@ -164,7 +166,7 @@ class Coach(
                     missedToday -> lower(previousKg,.95)
                     else -> previousKg
                 }
-                val support = body && (prior?.let { it.assisted || (missedToday && nextKg == 0.0) } ?: targets.lastOrNull()?.assisted ?: assisted)
+                val support = body && !strictPullups && (prior?.let { it.assisted || (missedToday && nextKg == 0.0) } ?: targets.lastOrNull()?.assisted ?: assisted)
                 val reps = when {
                     top && index == 0 -> topReps
                     missedToday || reset || stale || miss || increase || old == null -> low

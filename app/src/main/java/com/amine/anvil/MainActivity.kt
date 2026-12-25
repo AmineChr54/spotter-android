@@ -193,6 +193,8 @@ private fun AnvilRoot(widgetRequest: Long) {
                 val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.factory())
                 val rest by vm.restSeconds.collectAsStateWithLifecycle()
                 val auto by vm.autoStartRest.collectAsStateWithLifecycle()
+                val chime by vm.headphoneChime.collectAsStateWithLifecycle()
+                val openAfter by vm.openAfterRest.collectAsStateWithLifecycle()
                 val keepOn by vm.keepScreenOn.collectAsStateWithLifecycle()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
@@ -201,9 +203,13 @@ private fun AnvilRoot(widgetRequest: Long) {
                     restSeconds = rest,
                     autoStartRest = auto,
                     keepScreenOn = keepOn,
+                    headphoneChime = chime,
+                    openAfterRest = openAfter,
                     onSetRest = { vm.setRest(it) },
                     onSetAutoStart = { vm.setAutoStart(it) },
                     onSetKeepScreenOn = { vm.setKeepScreenOn(it) },
+                    onSetHeadphoneChime = { vm.setHeadphoneChime(it) },
+                    onSetOpenAfterRest = { vm.setOpenAfterRest(it) },
                     onExport = {
                         vm.exportCsv { csv ->
                             val share = Intent(Intent.ACTION_SEND).apply {
@@ -274,6 +280,7 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
         state = state,
         rest = rest,
         onGrip = vm::chooseGrip,
+        onStrictPullups = vm::setStrictPullups,
         onAddExercise = { showPicker = true },
         onAddSet = vm::openDraft,
         onDeleteSet = vm::deleteSet,

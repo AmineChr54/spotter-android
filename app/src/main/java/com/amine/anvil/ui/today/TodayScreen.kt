@@ -87,7 +87,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
     var quick by remember(day) { mutableStateOf(false) }
     val short=if(active==null) quick else active.note?.contains("short")==true
     val plan = remember(state,day,short) {
-        state.coach.plan(day, short, state.grip, state.live, active?.note?.contains("intro") ?: state.coach.intro)
+        state.coach.plan(day, short, state.grip, state.live, active?.note?.contains("intro") ?: state.coach.intro, state.strictPullups)
     }
     val moves = plan.map { it.lift }
     val current = plan.firstNotNullOfOrNull { rx ->
@@ -129,7 +129,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 Tile(2,if(state.bench==null) "Bench goal" else "Bench · kg",state.bench?.let { "${it.formatKg()} / 100" } ?: "100 kg","",Modifier) { sheet="progress" }
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Tile(1,"Warm-up","5 min","",Modifier) {sheet="warm"}
+                Tile(1,"Warm-up","4 min","",Modifier) {sheet="warm"}
                 Tile(3,"Anatomy","Body map","Drag to rotate",Modifier){body=true}
             }
         }
@@ -235,7 +235,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 }
                 "warm" -> {
                     Text("Warm up with me",style=MaterialTheme.typography.headlineMedium)
-                    Warmup(day, plan.firstOrNull()?.targets?.firstOrNull()?.kg, true)
+                    Warmup(day, plan.firstOrNull()?.targets?.firstOrNull()?.kg) { sheet="" }
                 }
             }
         }

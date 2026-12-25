@@ -37,7 +37,7 @@ class TrainingWidget : AppWidgetProvider() {
             val day = active?.let { DayType.from(it.dayType) } ?: coach.next
             val current = work.filter { it.workoutId == active?.id }
             val plan = coach.plan(day, active?.note?.contains("short") == true, app.settings.grip.first(),
-                current, active?.note?.contains("intro") ?: coach.intro)
+                current, active?.note?.contains("intro") ?: coach.intro, app.settings.strictPullups.first())
             val done = current.groupingBy { it.exerciseId }.eachCount()
             val next = plan.firstOrNull { (done[it.lift.id] ?: 0) < it.targets.size }
             val target = next?.let { it.targets[done[it.lift.id] ?: 0].label(it.each) }

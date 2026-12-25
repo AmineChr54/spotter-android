@@ -1,5 +1,14 @@
 package com.amine.anvil.ui.settings
 
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -46,6 +55,13 @@ class SettingsViewModel(
     val keepScreenOn: StateFlow<Boolean> = settings.keepScreenOn
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    val headphoneChime: StateFlow<Boolean> = settings.headphoneChime
+        .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+    val openAfterRest: StateFlow<Boolean> = settings.openAfterRest
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setHeadphoneChime(value: Boolean) = viewModelScope.launch { settings.setHeadphoneChime(value) }
+    fun setOpenAfterRest(value: Boolean) = viewModelScope.launch { settings.setOpenAfterRest(value) }
     fun setRest(seconds: Int) = viewModelScope.launch { settings.setRestSeconds(seconds) }
     fun setAutoStart(value: Boolean) = viewModelScope.launch { settings.setAutoStartRest(value) }
     fun setKeepScreenOn(value: Boolean) = viewModelScope.launch { settings.setKeepScreenOn(value) }
@@ -69,9 +85,13 @@ fun SettingsScreen(
     restSeconds: Int,
     autoStartRest: Boolean,
     keepScreenOn: Boolean,
+    headphoneChime: Boolean,
+    openAfterRest: Boolean,
     onSetRest: (Int) -> Unit,
     onSetAutoStart: (Boolean) -> Unit,
     onSetKeepScreenOn: (Boolean) -> Unit,
+    onSetHeadphoneChime: (Boolean) -> Unit,
+    onSetOpenAfterRest: (Boolean) -> Unit,
     onExport: () -> Unit,
 ) {
     Column(
@@ -112,6 +132,30 @@ fun SettingsScreen(
             subtitle = "Stops the phone locking between sets",
             checked = keepScreenOn,
             onChange = onSetKeepScreenOn,
+        )
+        ToggleRow(
+            title = "Chime in headphones when rest ends",
+            subtitle = "Uses your alarm volume. Stays silent without headphones",
+            checked = headphoneChime,
+            onChange = onSetHeadphoneChime,
+        )
+        val context = LocalContext.current
+        var canOpen by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
+        LifecycleResumeEffect(Unit) {
+            canOpen = Settings.canDrawOverlays(context)
+            onPauseOrDispose { }
+        }
+        ToggleRow(
+            title = "Open Spotter when rest ends (beta)",
+            subtitle = if (canOpen) "Brings you back from other apps. Never during a call or while the microphone is in use"
+                else "Needs permission to display over other apps. Turn on to allow it",
+            checked = openAfterRest && canOpen,
+            onChange = { on ->
+                onSetOpenAfterRest(on)
+                if (on && !canOpen) context.startActivity(
+                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${context.packageName}".toUri())
+                )
+            },
         )
 
         Spacer(Modifier.height(24.dp))

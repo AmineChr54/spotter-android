@@ -15,6 +15,8 @@ val grips = linkedMapOf(
     "V-Bar_Pulldown" to "Neutral", "Underhand_Cable_Pulldowns" to "Underhand"
 )
 
+// Arm isolation recovers faster than compounds. Below about 60 seconds reps drop. See docs/gym-notes.md.
+private const val ARM_REST = 75
 private val pull = Lift(PULLUP, "Pull-up", 5, 8, 150)
 private val lateral = Lift("Cable_Seated_Lateral_Raise", "Cable lateral raise", 12, 20, 75, rir = "0–2")
 private val plan = mapOf(
@@ -22,8 +24,8 @@ private val plan = mapOf(
         Lift(BENCH, "Barbell bench press", 5, 6, 180), pull,
         Lift("Leg_Press", "Leg press", 8, 12, 120, rir = "2"),
         Lift("Incline_Dumbbell_Press", "Incline dumbbell press", 8, 12, 120),
-        lateral, Lift("Triceps_Pushdown_-_Rope_Attachment", "Rope pushdown", 10, 15, 90, 2),
-        Lift("Incline_Dumbbell_Curl", "Incline dumbbell curl", 10, 15, 90, 2)
+        lateral, Lift("Triceps_Pushdown_-_Rope_Attachment", "Rope pushdown", 10, 15, ARM_REST, 2),
+        Lift("Incline_Dumbbell_Curl", "Incline dumbbell curl", 10, 15, ARM_REST, 2)
     ),
     DayType.B to listOf(
         Lift("Dumbbell_Shoulder_Press", "Dumbbell shoulder press", 6, 10, 150),
@@ -32,14 +34,14 @@ private val plan = mapOf(
         Lift("Wide-Grip_Lat_Pulldown", "Lat pulldown", 8, 12, 120),
         Lift("Seated_Leg_Curl", "Seated leg curl", 10, 15, 90, 2),
         lateral, Lift("Reverse_Machine_Flyes", "Reverse pec deck", 12, 20, 75, 2),
-        Lift("Hammer_Curls", "Hammer curls", 10, 15, 90, 2)
+        Lift("Hammer_Curls", "Hammer curls", 10, 15, ARM_REST, 2)
     ),
     DayType.C to listOf(
         Lift(BENCH, "Paused bench press", 6, 8, 180), pull,
         Lift("Hack_Squat", "Hack squat", 8, 12, 120, rir = "2"),
         Lift("Leverage_Incline_Chest_Press", "Incline machine press", 8, 12, 120),
-        lateral, Lift("Cable_Rope_Overhead_Triceps_Extension", "Overhead rope extension", 10, 15, 90),
-        Lift("Preacher_Curl", "Preacher curl", 10, 15, 90)
+        lateral, Lift("Cable_Rope_Overhead_Triceps_Extension", "Overhead rope extension", 10, 15, ARM_REST),
+        Lift("Preacher_Curl", "Preacher curl", 10, 15, ARM_REST)
     )
 )
 

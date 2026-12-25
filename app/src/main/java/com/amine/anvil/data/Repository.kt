@@ -2,6 +2,7 @@ package com.amine.anvil.data
 
 import com.amine.anvil.data.db.AnvilDatabase
 import com.amine.anvil.data.db.BodyWeightEntity
+import com.amine.anvil.data.db.CheckinEntity
 import com.amine.anvil.data.db.E1rmPoint
 import com.amine.anvil.data.db.ExerciseEntity
 import com.amine.anvil.data.db.LastPerformance
@@ -34,6 +35,7 @@ class Repository(private val db: AnvilDatabase) {
     private val workouts = db.workoutDao()
     private val sets = db.setDao()
     private val weights = db.bodyWeightDao()
+    private val checkins = db.checkinDao()
 
     // --- exercises -------------------------------------------------------
 
@@ -189,6 +191,23 @@ class Repository(private val db: AnvilDatabase) {
     fun personalRecords(): Flow<List<PrRow>> = sets.observePersonalRecords()
 
     fun e1rmHistory(exerciseId: String): Flow<List<E1rmPoint>> = sets.observeE1rmHistory(exerciseId)
+
+    // --- check-in --------------------------------------------------------
+
+    fun checkins(): Flow<List<CheckinEntity>> = checkins.observeAll()
+
+    suspend fun saveCheckin(entry: CheckinEntity) = checkins.save(entry)
+
+    suspend fun exportCheckinCsv(): String {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        return buildString {
+            appendLine("datetime,workoutId,energy,lastMeal,lastCoffee,gym")
+            for (c in checkins.observeAll().first().reversed()) appendLine(
+                listOf(stamp.format(Date(c.answeredAt)), c.workoutId, c.energy, c.meal ?: "", c.coffee ?: "", c.crowd ?: "")
+                    .joinToString(",")
+            )
+        }
+    }
 
     // --- body weight -----------------------------------------------------
 

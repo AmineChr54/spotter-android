@@ -39,15 +39,22 @@ Works well, keep: focus mode, the idea of the warm-up, logging reps plus reps le
 
 Mostly abstracts and search summaries were read, not the full papers.
 
+## Built in 2.3
+
+| Idea | Where | Phone test |
+| --- | --- | --- |
+| Beat last time | "To beat" line on each set, green ▲ on a logged set that was better than last time | open |
+| Voice in the headphones: "Set 3. 60 kilos, 6 reps." | After the chime, uses the phone's own English voice. Own switch in Settings. Quiet during calls and while the microphone is in use | open |
+| Ten-second check-in | Before the warm-up: energy, then optionally last meal, last coffee, how full the gym is. Skip is always there. From 8 check-ins the Progress tab compares good and bad days | open |
+| Forecast date for the 100 kg bench | Tap the bench tile. Needs 5 bench days over 3 weeks, and shows no date without a clear trend | open |
+| Weekly streak | Line under the calendar. Three workouts make a week, the running week never breaks the streak | open |
+| Muscle map of the week | Progress tab. Trained muscles light up, bars show the way to 10 sets. Helping muscles count half | open |
+| "Set ready" bubble | Settings, "When rest ends in another app": alert only, bubble (default) or open Spotter (beta). Needs "Display over other apps" once | open |
+| Best version per exercise | "Best pick" and "Good pick" marks behind Variation, from [exercise-research.md](exercise-research.md). The calf raise is now standing by default | open |
+| New body | Athletic figure with adjustable shape under Anatomy | open |
+
 ## Ideas, not built
 
-- Softer version of the auto-open: a small floating "Set ready" bubble over the other app instead of switching away.
-- Ten-second check-in before a workout: energy, last meal, last coffee, how full the gym is. After a few weeks the app can show what your good days have in common.
-- Beat last time: show the number to beat on each set and celebrate small wins.
-- Voice in the headphones when rest ends: "Set 3, 60 kilos, 6 reps".
-- Forecast date for the 100 kg bench.
-- Weekly streak based on three workouts, so rest days never break it.
-- Muscle map lit up by the sets of the week.
 - Sunday recap with total weight, best set and one goal.
 - More machine types, for example a leg press with a weight stack next to the plate-loaded one.
 - Charts for reps left and weekly volume.
@@ -55,8 +62,10 @@ Mostly abstracts and search summaries were read, not the full papers.
 
 ## To check on the phone
 
-- [ ] Beta switch on, rest ends while Instagram is open: buzz, chime, Spotter comes to the front
-- [ ] Same during a call and while talking to Claude: buzz only, app stays
+- [ ] Bubble chosen, rest ends while Instagram is open: bubble shows, a tap comes back, it leaves after 20 seconds
+- [ ] Voice says the right set in the headphones, music gets quieter, nothing from the phone speaker
+- [ ] "Open Spotter" chosen, rest ends while Instagram is open: buzz, chime, Spotter comes to the front
+- [ ] Same during a call and while talking to Claude: buzz and bubble only, app stays
 - [ ] Same with the screen locked: buzz and chime (Spotter waits behind the lock screen)
 - [ ] Chime with music playing over Bluetooth: audible, and nothing from the phone speaker
 - [ ] +30s, -30s and stop move or cancel the alarm

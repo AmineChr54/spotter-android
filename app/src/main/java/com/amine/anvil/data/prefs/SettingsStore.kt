@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.amine.anvil.domain.CALF
 import com.amine.anvil.domain.Gear
 import com.amine.anvil.domain.PULLDOWN
 import com.amine.anvil.domain.gearDefaults
@@ -15,13 +16,18 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore by preferencesDataStore(name = "anvil_settings")
 
+/** What Spotter does on screen when rest ends while another app is open. */
+enum class AfterRest(val label: String) { ALERT("Alert only"), BUBBLE("Bubble"), OPEN("Open Spotter (beta)") }
+
 class SettingsStore(private val context: Context) {
 
+    /** The one planned lift where another version did clearly better, see docs/exercise-research.md. */
+    private val calfDefault = mapOf(CALF to "Standing_Calf_Raises")
     private val gripKey = androidx.datastore.preferences.core.stringPreferencesKey("grip")
     /** Planned lift id to the version you do. Stored as "slot=version". */
     val swaps: Flow<Map<String, String>> = context.dataStore.data.map { prefs ->
         // Before 2.2 only the pulldown grip could be changed.
-        listOfNotNull(prefs[gripKey]?.let { PULLDOWN to it }).toMap() +
+        calfDefault + listOfNotNull(prefs[gripKey]?.let { PULLDOWN to it }).toMap() +
             prefs[SWAPS].orEmpty().associate { it.substringBefore("=") to it.substringAfter("=") }
     }
     /** Clothes and pocket weights, with your corrections. */
@@ -61,16 +67,26 @@ class SettingsStore(private val context: Context) {
     val headphoneChime: Flow<Boolean> =
         context.dataStore.data.map { it[HEADPHONE_CHIME] ?: true }
 
-    /** Off until chosen: it interrupts whatever app is open. */
-    val openAfterRest: Flow<Boolean> =
-        context.dataStore.data.map { it[OPEN_AFTER_REST] ?: false }
+    val headphoneVoice: Flow<Boolean> =
+        context.dataStore.data.map { it[HEADPHONE_VOICE] ?: true }
+
+    /** Opening is never the default: it interrupts whatever app is open. */
+    val afterRest: Flow<AfterRest> = context.dataStore.data.map { prefs ->
+        AfterRest.entries.firstOrNull { it.name == prefs[AFTER_REST] }
+            // Up to 2.2 this was a switch for opening only.
+            ?: if (prefs[OPEN_AFTER_REST] == true) AfterRest.OPEN else AfterRest.BUBBLE
+    }
 
     suspend fun setHeadphoneChime(value: Boolean) {
         context.dataStore.edit { it[HEADPHONE_CHIME] = value }
     }
 
-    suspend fun setOpenAfterRest(value: Boolean) {
-        context.dataStore.edit { it[OPEN_AFTER_REST] = value }
+    suspend fun setHeadphoneVoice(value: Boolean) {
+        context.dataStore.edit { it[HEADPHONE_VOICE] = value }
+    }
+
+    suspend fun setAfterRest(value: AfterRest) {
+        context.dataStore.edit { it[AFTER_REST] = value.name }
     }
 
     suspend fun setRestSeconds(value: Int) {
@@ -94,6 +110,8 @@ class SettingsStore(private val context: Context) {
         private val GEAR = stringSetPreferencesKey("gear_grams")
         private val SWAPS = stringSetPreferencesKey("swaps")
         private val STRICT_PULLUPS = booleanPreferencesKey("strict_pullups")
+        private val HEADPHONE_VOICE = booleanPreferencesKey("headphone_voice")
+        private val AFTER_REST = androidx.datastore.preferences.core.stringPreferencesKey("after_rest")
         private val OPEN_AFTER_REST = booleanPreferencesKey("open_after_rest")
     }
 }

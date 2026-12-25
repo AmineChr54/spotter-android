@@ -1,12 +1,15 @@
 package com.amine.anvil
 
+import android.app.Activity
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.os.Bundle
 import com.amine.anvil.data.Repository
 import com.amine.anvil.data.db.AnvilDatabase
 import com.amine.anvil.data.prefs.SettingsStore
 import com.amine.anvil.data.seed.ExerciseSeeder
+import com.amine.anvil.ui.session.RestBubble
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,8 +29,23 @@ class AnvilApp : Application() {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** True while a Spotter screen is showing. */
+    @Volatile var visible = false
+        private set
+
     override fun onCreate() {
         super.onCreate()
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: Activity) {
+                if (activity is MainActivity) { visible = true; RestBubble.hide(this@AnvilApp) }
+            }
+            override fun onActivityStopped(activity: Activity) { if (activity is MainActivity) visible = false }
+            override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
         val db = AnvilDatabase.get(this)
         repository = Repository(db)
         settings = SettingsStore(this)

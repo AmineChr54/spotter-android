@@ -6,8 +6,13 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The countdown is a real alarm, so it fires on time while another app is open. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- Lets Spotter come to the front when rest ends. Granted by hand in Settings. -->
+    <!-- For the bubble, or Spotter itself, over other apps when rest ends. Granted by hand in Settings. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- The phone's speech engine says the next set in the headphones. -->
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
 
     <application
         android:name=".AnvilApp"

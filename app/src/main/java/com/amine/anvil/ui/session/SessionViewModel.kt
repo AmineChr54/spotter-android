@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -115,6 +116,12 @@ class SessionViewModel(
 
     val keepScreenOn: StateFlow<Boolean> = settings.keepScreenOn
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** Starts as true so the question does not flash up while loading. */
+    val checkedIn: StateFlow<Boolean> = repo.checkins().map { all -> all.any { it.workoutId == workoutId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun saveCheckin(entry: com.amine.anvil.data.db.CheckinEntity) { viewModelScope.launch { repo.saveCheckin(entry) } }
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val state: StateFlow<SessionState> = combine(

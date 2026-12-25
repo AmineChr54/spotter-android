@@ -56,6 +56,13 @@ private val variants: Map<String, List<Variant>> = listOf(
         Variant("Calf_Press_On_The_Leg_Press_Machine", "On the leg press", 40.0), Variant("Smith_Machine_Calf_Raise", "Smith", 20.0)),
 ).associateBy { it.first().id }
 
+/** Versions with evidence or a practical edge, see docs/exercise-research.md. The others are about equal. */
+val picks = mapOf(
+    "Standing_Calf_Raises" to "Best pick", CURL to "Best pick", "Cable_Rope_Overhead_Triceps_Extension" to "Best pick",
+    BENCH to "Good pick", "Incline_Dumbbell_Curl" to "Good pick", "Dumbbell_Incline_Row" to "Good pick",
+    "Dumbbell_Shoulder_Press" to "Good pick", "Reverse_Machine_Flyes" to "Good pick",
+)
+
 /** Shared name of a slot's versions. Slots without one use the label alone. */
 private val families = mapOf(
     BENCH to "Bench press", "Incline_Dumbbell_Press" to "Incline press", "Leverage_Incline_Chest_Press" to "Incline press",

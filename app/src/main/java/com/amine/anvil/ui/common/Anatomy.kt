@@ -449,3 +449,11 @@ fun BodyMap(day: DayType, short: Boolean, close: () -> Unit) {
         }
     }
 }
+
+/** The figure with every one of [names] lit, starting from the front. */
+@Composable
+fun WeekFigure(names: Set<String>, modifier: Modifier) {
+    val context = LocalContext.current
+    val shape = remember { Shape.load(context) }
+    Figure(names.flatMap { muscles[it].orEmpty() }.toSet(), false, shape, modifier)
+}

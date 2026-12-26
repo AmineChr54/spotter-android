@@ -13,7 +13,7 @@ data class Lift(
     val prescription get() = "$sets × $low–$high"
 }
 
-// Arm isolation recovers faster than compounds. Below about 60 seconds reps drop. See docs/gym-notes.md.
+// Arm isolation recovers faster than compounds. Below about 60 seconds reps drop.
 private const val ARM_REST = 75
 private val pull = Lift(PULLUP, "Pull-up", 5, 8, 150)
 private val lateral = Lift("Cable_Seated_Lateral_Raise", "Cable lateral raise", 12, 20, 75, rir = "0–2")

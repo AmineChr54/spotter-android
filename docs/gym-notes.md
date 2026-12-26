@@ -51,7 +51,7 @@ Mostly abstracts and search summaries were read, not the full papers.
 | Muscle map of the week | Progress tab. Trained muscles light up, bars show the way to 10 sets. Helping muscles count half | open |
 | "Set ready" bubble | Settings, "When rest ends in another app": alert only, bubble (default) or open Spotter (beta). Needs "Display over other apps" once | open |
 | Best version per exercise | "Best pick" and "Good pick" marks behind Variation, from [exercise-research.md](exercise-research.md). The calf raise is now standing by default | open |
-| New body | Athletic figure with adjustable shape under Anatomy | open |
+| New body | Muscle figure with a more athletic build and adjustable shape under Anatomy | open |
 
 ## Ideas, not built
 

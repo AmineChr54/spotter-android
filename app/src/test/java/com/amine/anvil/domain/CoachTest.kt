@@ -97,9 +97,45 @@ class CoachTest {
         assertEquals(20.0,nextVisit(row(1,18.0,12,4,incline),row(1,20.0,9,2,incline)),0.0)
         assertEquals(18.0,nextVisit(row(1,18.0,10,2,incline),row(1,18.0,10,2,incline)),0.0)
     }
-    @Test fun jumpsStayModest() {
-        val next = Coach().plan(DayType.A,false,current=listOf(row(7,20.0,30,4,LEG_PRESS)))[2].targets[1]
-        assertEquals(22.5,next.kg,0.0)
+    @Test fun jumpsStayModestNearTheRightLoad() {
+        val next = Coach().plan(DayType.A,false,current=listOf(row(7,130.0,30,4,LEG_PRESS)))[2].targets[1]
+        assertEquals(147.5,next.kg,0.0)
+    }
+
+    private fun legCurl(coach: Coach, vararg today: SetEntity) =
+        coach.plan(DayType.B,false,current=today.toList()).first { it.lift.id == CURL }.targets
+    @Test fun firstWeightIsRealistic() {
+        assertEquals(42.5,legCurl(Coach()).first().kg,0.0)
+        // The bench starting weights did not move.
+        assertEquals(60.0,Coach().plan(DayType.A,false).first().targets.first().kg,0.0)
+        assertEquals(52.5,Coach().plan(DayType.C,false).first().targets.first().kg,0.0)
+    }
+    @Test fun farTooLightClimbsFast() {
+        assertEquals(20.0,legCurl(Coach(),row(7,10.0,10,4,CURL))[1].kg,0.0)
+        assertEquals(15.0,legCurl(Coach(),row(7,10.0,10,null,CURL))[1].kg,0.0)
+        // Never past what the lifter is expected to manage.
+        assertEquals(42.5,legCurl(Coach(),row(7,27.5,15,4,CURL))[1].kg,0.0)
+        // A set rated hard is believed, however light it is.
+        assertEquals(10.0,legCurl(Coach(),row(7,10.0,10,2,CURL))[1].kg,0.0)
+    }
+    @Test fun repsLeftOverRaiseTheRepTarget() {
+        val next = legCurl(Coach(),row(7,42.5,10,4,CURL))[1]
+        assertEquals(42.5,next.kg,0.0)
+        assertEquals(11,next.reps)
+    }
+    @Test fun oldTooLightLogClimbsNextVisit() {
+        val coach = Coach(listOf(session(1,"B")),List(2) { row(1,10.0,10,null,CURL) },now)
+        assertEquals(15.0,legCurl(coach).first().kg,0.0)
+    }
+    @Test fun farTooHeavyDropsProperlyAndSticks() {
+        assertEquals(32.5,legCurl(Coach(),row(7,42.5,3,0,CURL))[1].kg,0.0)
+        val coach = Coach(listOf(session(1,"B")),listOf(row(1,42.5,4,0,CURL),row(1,32.5,11,2,CURL)),now)
+        assertEquals(32.5,legCurl(coach).first().kg,0.0)
+    }
+    @Test fun otherLiftsSetTheScale() {
+        fun start(bench: Double) = legCurl(Coach(listOf(session(1,"A")),List(2) { row(1,bench,6,2) },now)).first().kg
+        assertTrue(start(40.0) < 42.5)
+        assertTrue(start(100.0) > 42.5)
     }
 
     @Test fun strictPullupsNeverSuggestAssistance() {

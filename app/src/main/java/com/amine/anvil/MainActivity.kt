@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (intent.action == "anvil.TRAIN") widgetRequest = System.nanoTime()
+        if (savedInstanceState == null && intent.action == "anvil.TRAIN") widgetRequest = System.nanoTime()
         setContent {
             AnvilTheme {
                 AnvilRoot(widgetRequest)
@@ -117,9 +117,10 @@ private fun AnvilRoot(widgetRequest: Long) {
     val inSession = currentRoute?.startsWith("session/") == true
     val app = LocalContext.current.applicationContext as AnvilApp
     LaunchedEffect(widgetRequest) {
-        if (widgetRequest != 0L && !inSession) {
-            nav.navigateToTab(Tab.Today.route)
-            app.repository.activeWorkout().first()?.let { nav.navigate("session/${it.id}") }
+        if (widgetRequest != 0L) app.repository.activeWorkout().first().let { active ->
+            // Asks the controller, because the composed route is still empty right after a cold start.
+            if (nav.currentDestination?.route?.startsWith("session/") != true) nav.popBackStack(Tab.Today.route, inclusive = false)
+            active?.let { nav.openSession(it.id) }
         }
     }
     val snackbars = remember { SnackbarHostState() }
@@ -152,10 +153,11 @@ private fun AnvilRoot(widgetRequest: Long) {
                 TabContent(padding) {
                 TodayScreen(
                     state = state,
-                    onPick = { day, short -> vm.start(day, short) { id -> nav.navigate("session/$id") } },
-                    onResume = { id -> nav.navigate("session/$id") },
+                    onPick = { day, short -> vm.start(day, short) { id -> nav.openSession(id) } },
+                    onResume = { id -> nav.openSession(id) },
                     onOpenRecord = { nav.navigateToTab(Tab.Records.route) },
                     onHistory = { nav.navigateToTab(Tab.History.route) },
+                    onCancel = { vm.cancel(app) },
                 )
                 }
             }
@@ -239,7 +241,7 @@ private fun AnvilRoot(widgetRequest: Long) {
                 arguments = listOf(navArgument("workoutId") { type = NavType.LongType }),
             ) { entry ->
                 val workoutId = entry.arguments?.getLong("workoutId") ?: return@composable
-                SessionRoute(workoutId = workoutId, onExit = { nav.popBackStack() })
+                SessionRoute(workoutId = workoutId, onExit = { nav.popBackStack(Tab.Today.route, inclusive = false) })
             }
         }
     }
@@ -266,6 +268,7 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
     val allOptions by vm.allExercises.collectAsStateWithLifecycle()
     val keepScreenOn by vm.keepScreenOn.collectAsStateWithLifecycle()
     val checkedIn by vm.checkedIn.collectAsStateWithLifecycle()
+    val removed by vm.removed.collectAsStateWithLifecycle()
 
     var showPicker by remember { mutableStateOf(false) }
 
@@ -296,10 +299,19 @@ private fun SessionRoute(workoutId: Long, onExit: () -> Unit) {
         onAddExercise = { showPicker = true },
         onAddSet = vm::openDraft,
         onDeleteSet = vm::deleteSet,
+        onEditSet = vm::editSet,
+        onSkip = vm::skipLift,
+        onUnskip = vm::unskipLift,
+        onLater = vm::putOffLift,
         onStartRest = { vm.startRest() },
         onAdjustRest = vm::adjustRest,
         onStopRest = vm::stopRest,
         onFinish = { vm.finish(onExit) },
+        onCancel = { vm.discard(onExit) },
+        removed = removed,
+        onUndo = vm::undoSet,
+        onRestore = vm::restoreSet,
+        onForget = vm::forgetRemoved,
         onBack = onExit,
     )
 
@@ -342,6 +354,12 @@ private fun KeepScreenOn(enabled: Boolean) {
         if (enabled) window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
+}
+
+/** One workout screen at most, always directly above the Train tab. */
+private fun NavHostController.openSession(id: Long) = navigate("session/$id") {
+    popUpTo(graph.findStartDestination().id)
+    launchSingleTop = true
 }
 
 private fun NavHostController.navigateToTab(route: String) {

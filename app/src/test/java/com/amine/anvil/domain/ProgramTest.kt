@@ -28,8 +28,8 @@ class ProgramTest {
         val library = assets.resolve("exercises.json").readText()
         for (day in DayType.rotation) for (move in day.lifts(false,false)) {
             assertTrue(move.id, library.contains("\"${move.id}\""))
-            for (frame in listOf("start","end"))
-                assertTrue(move.id,assets.resolve("moves/${pics[move.id]}-$frame.webp").isFile)
+            for (v in variantsOf(move.slot))
+                assertTrue(v.id,assets.resolve("moves/${pics[v.id]}.webp").isFile)
         }
     }
 

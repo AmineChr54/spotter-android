@@ -22,6 +22,7 @@ import androidx.core.content.ContextCompat
 import com.amine.anvil.AnvilApp
 import com.amine.anvil.R
 import com.amine.anvil.data.prefs.AfterRest
+import com.amine.anvil.domain.arrange
 import com.amine.anvil.domain.DayType
 import com.amine.anvil.domain.NextSet
 import com.amine.anvil.domain.nextSet
@@ -113,7 +114,7 @@ object RestAlarm {
         val today = app.repository.setsForWorkout(workout.id).first()
         val (swaps, strict) = app.settings.style.first()
         val plan = coach.plan(DayType.from(workout.dayType), workout.note?.contains("short") == true, swaps, today,
-            workout.note?.contains("intro") ?: coach.intro, strict)
+            workout.note?.contains("intro") ?: coach.intro, strict).arrange(workout.note, today)
         return nextSet(plan, today)
     }
 

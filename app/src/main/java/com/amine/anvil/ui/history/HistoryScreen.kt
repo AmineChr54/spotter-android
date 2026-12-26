@@ -54,13 +54,16 @@ class HistoryViewModel(private val repo: Repository) : ViewModel() {
             val unit = if (lift?.perHand == true) " kg each" else " kg"
             LoggedLift(key, name, rows.any { it.assisted }, rows.joinToString("   ·   ") { row ->
                 val load = if (row.assisted) "Assisted" else if (row.weightKg == 0.0) "BW" else row.weightKg.formatKg()+unit
-                (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps + (row.rir?.let { " ($it RIR)" } ?: "")
+                (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps + (row.rir?.let { " ($it left)" } ?: "")
             })
         }
     }
 
 
     fun move(workoutId: Long, from: String, to: String) { viewModelScope.launch { repo.moveSets(workoutId, from, to) } }
+    fun delete(id: Long) { viewModelScope.launch { repo.discardWorkout(id) } }
+    fun reopen(id: Long) { viewModelScope.launch { repo.reopenWorkout(id) } }
+    val active = repo.activeWorkout().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun setAssisted(workoutId: Long, id: String, value: Boolean) { viewModelScope.launch { repo.setAssisted(workoutId, id, value) } }
 
     val history: StateFlow<List<WorkoutSummary>> = repo.history()
@@ -82,7 +85,7 @@ fun HistoryScreen(sessions: List<WorkoutSummary>, vm: HistoryViewModel) {
                 Text("No sessions yet", style = MaterialTheme.typography.titleLarge)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Finished sessions land here. Empty ones are dropped automatically.",
+                    text = "Finished sessions land here.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -151,6 +154,16 @@ private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel) {
         if(expanded) {
             val rows by remember(session.id) { vm.details(session.id) }.collectAsState(initial=emptyList())
             rows.forEach { lift -> LoggedLiftRow(session.id, lift, vm) }
+            val active by vm.active.collectAsState()
+            var deleting by remember { mutableStateOf(false) }
+            Row(Modifier.padding(horizontal = 8.dp).padding(bottom = 8.dp)) {
+                // Finished by accident: pick it up again on the Train tab.
+                if (active == null && System.currentTimeMillis() - (session.finishedAt ?: 0L) < 6 * 3_600_000L)
+                    TextButton({ vm.reopen(session.id) }) { Text("Continue workout") }
+                Spacer(Modifier.weight(1f))
+                TextButton({ deleting = true }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            }
+            if (deleting) com.amine.anvil.ui.session.CancelDialog(session.setCount, { deleting = false }) { deleting = false; vm.delete(session.id) }
         }
         }
     }

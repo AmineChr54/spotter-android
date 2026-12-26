@@ -79,6 +79,12 @@ interface WorkoutDao {
     @Query("SELECT * FROM workouts WHERE id = :id")
     suspend fun byId(id: Long): WorkoutEntity?
 
+    @Query("UPDATE workouts SET note = :note WHERE id = :id")
+    suspend fun setNote(id: Long, note: String?)
+
+    @Query("UPDATE workouts SET finishedAt = NULL WHERE id = :id")
+    suspend fun reopen(id: Long)
+
     @Query("UPDATE workouts SET finishedAt = :finishedAt WHERE id = :id")
     suspend fun finish(id: Long, finishedAt: Long)
 

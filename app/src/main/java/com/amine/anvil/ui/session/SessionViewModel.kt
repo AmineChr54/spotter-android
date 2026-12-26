@@ -60,6 +60,10 @@ data class SessionState(
     val short: Boolean = false,
     val stage: String = "",
     val strictPullups: Boolean = true,
+    /** Slot and name of every lift skipped today. */
+    val skipped: List<Pair<String, String>> = emptyList(),
+    /** Finished or deleted, so there is nothing left to show here. */
+    val over: Boolean = false,
 ) {
     val totalSets: Int get() = exercises.sumOf { it.workingSets.size }
     val volumeKg: Double
@@ -75,6 +79,9 @@ data class SetDraft(
     val lastTimeLabel: String? = null,
     val rir: Int? = null,
     val assisted: Boolean = false,
+    val title: String? = null,
+    /** The logged set being corrected, or null for a new one. */
+    val editing: SetEntity? = null,
 )
 
 class SessionViewModel(
@@ -129,16 +136,18 @@ class SessionViewModel(
         repo.setsForWorkout(workoutId),
         repo.allExercises(), settings.style, repo.coaching(),
     ) { workout, sets, library, (swaps, strict), coach ->
-        if (workout == null) return@combine SessionState(loaded = true)
+        if (workout == null) return@combine SessionState(loaded = true, over = true)
         val byId = library.associateBy { it.id }
         val day = DayType.from(workout.dayType)
         val short = workout.note?.contains("short") == true
-        val lifts = coach.plan(day, short, swaps, sets, workout.note?.contains("intro") ?: coach.intro, strict)
-            .associateBy { it.lift.id }
+        val plan = coach.plan(day, short, swaps, sets, workout.note?.contains("intro") ?: coach.intro, strict)
+        val skipped = skippedSlots(workout.note)
+        val lifts = plan.arrange(workout.note, sets).associateBy { it.lift.id }
         val grouped = sets.groupBy { it.exerciseId }
         val ordered = lifts.keys + grouped.keys
         SessionState(
-            short = short, stage = coach.stage,
+            short = short, stage = coach.stage, over = workout.finishedAt != null,
+            skipped = plan.filter { it.lift.slot in skipped }.map { it.lift.slot to it.lift.title },
             workoutId = workout.id, strictPullups = strict,
             dayType = DayType.from(workout.dayType),
             startedAt = workout.startedAt,
@@ -177,16 +186,23 @@ class SessionViewModel(
             val last = here?.workingSets?.lastOrNull()
             val past = here?.previous ?: repo.previousWork(exerciseId, null)
             val target = here?.next
-            val base = if (exercise.equipment == "body only") 0.0 else if (exercise.perHand) 10.0 else 20.0
+            val base = startingLoad(exerciseId) ?: if (exercise.equipment == "body only") 0.0 else if (exercise.perHand) 10.0 else 20.0
             _draft.value = SetDraft(
                 exerciseId = exerciseId,
                 weightKg = target?.kg ?: last?.weightKg ?: past.firstOrNull()?.weightKg ?: base,
                 reps = target?.reps ?: last?.reps ?: past.firstOrNull()?.reps ?: 8,
                 assisted = target?.assisted ?: last?.assisted ?: past.firstOrNull()?.assisted ?: false,
-                lastTimeLabel = target?.let { "${it.role}  ·  ${it.label(exercise.perHand)}  ·  ${it.rir} RIR" }
+                title = here?.lift?.title,
+                lastTimeLabel = target?.let { "Goal  ${it.label(exercise.perHand)}" }
                     ?: past.firstOrNull()?.let { "Last  ${it.weightKg.formatKg()} kg × ${it.reps}" }
             )
         }
+    }
+
+    fun editSet(id: Long) {
+        val entry = state.value.exercises.firstOrNull { e -> e.sets.any { it.id == id } } ?: return
+        val set = entry.sets.first { it.id == id }
+        _draft.value = SetDraft(set.exerciseId, set.weightKg, set.reps, set.isWarmup, "Edit set", set.rir, set.assisted, entry.lift?.title, set)
     }
 
     fun updateDraft(transform: (SetDraft) -> SetDraft) {
@@ -200,6 +216,14 @@ class SessionViewModel(
     fun commitDraft() {
         val draft = _draft.value ?: return
         _draft.value = null
+        _removed.value = null
+        draft.editing?.let { old ->
+            viewModelScope.launch {
+                repo.updateSet(old.copy(weightKg = draft.weightKg, reps = draft.reps, isWarmup = draft.isWarmup,
+                    rir = if (draft.isWarmup) null else draft.rir, assisted = draft.assisted))
+            }
+            return
+        }
         viewModelScope.launch {
             val result = repo.logSet(
                 workoutId = workoutId,
@@ -230,9 +254,32 @@ class SessionViewModel(
         _celebration.value = null
     }
 
+    /** The set removed last, kept until the next change so it can come back. */
+    private val _removed = MutableStateFlow<SetEntity?>(null)
+    val removed: StateFlow<SetEntity?> = _removed.asStateFlow()
+
     fun deleteSet(id: Long) {
-        viewModelScope.launch { repo.deleteSet(id) }
+        val set = state.value.exercises.flatMap { it.sets }.firstOrNull { it.id == id } ?: return
+        viewModelScope.launch {
+            repo.deleteSet(id)
+            _removed.value = set
+        }
     }
+
+    /** Takes back the set logged last, together with the rest it started. */
+    fun undoSet() {
+        val last = state.value.exercises.flatMap { it.sets }.maxByOrNull { it.id } ?: return
+        stopRest()
+        deleteSet(last.id)
+    }
+
+    fun restoreSet() {
+        val set = _removed.value ?: return
+        _removed.value = null
+        viewModelScope.launch { repo.restoreSet(set) }
+    }
+
+    fun forgetRemoved() { _removed.value = null }
 
     /** Sets already logged today move along, so a late correction costs one tap. */
     fun chooseVariant(slot: String, id: String) {
@@ -242,6 +289,11 @@ class SessionViewModel(
             if (from != null && from != id) repo.moveSets(workoutId, from, id)
         }
     }
+
+    fun skipLift(slot: String) = change { skip(it, slot) }
+    fun unskipLift(slot: String) = change { unskip(it, slot) }
+    fun putOffLift(slot: String) = change { putOff(it, slot) }
+    private fun change(edit: (String?) -> String) { viewModelScope.launch { repo.changeNote(workoutId, edit) } }
 
     fun setStrictPullups(value: Boolean) { viewModelScope.launch { settings.setStrictPullups(value) } }
 

@@ -130,19 +130,19 @@ fun SettingsScreen(
         Spacer(Modifier.height(24.dp))
         ToggleRow(
             title = "Start rest automatically",
-            subtitle = "Begins the countdown as soon as you log a working set",
+            subtitle = "After every working set",
             checked = autoStartRest,
             onChange = onSetAutoStart,
         )
         ToggleRow(
             title = "Keep screen on during a session",
-            subtitle = "Stops the phone locking between sets",
+            subtitle = "",
             checked = keepScreenOn,
             onChange = onSetKeepScreenOn,
         )
         ToggleRow(
             title = "Chime in headphones when rest ends",
-            subtitle = "Uses your alarm volume. Stays silent without headphones",
+            subtitle = "At alarm volume",
             checked = headphoneChime,
             onChange = onSetHeadphoneChime,
         )
@@ -166,8 +166,8 @@ fun SettingsScreen(
         Text(
             text = when (afterRest) {
                 AfterRest.ALERT -> "Vibration, notification and headphones only"
-                AfterRest.BUBBLE -> "A small \"Set ready\" button for 20 seconds. Tap it to come back"
-                AfterRest.OPEN -> "Brings you back by itself. Shows the bubble instead during a call or while the microphone is in use"
+                AfterRest.BUBBLE -> "A small \"Set ready\" button for 20 seconds"
+                AfterRest.OPEN -> "Opens Spotter by itself, except during calls"
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -180,7 +180,7 @@ fun SettingsScreen(
         Text("Your data", style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Workouts are stored locally. Android backup may apply. Export creates a copy you can share.",
+            text = "Stored on this phone.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -222,7 +222,7 @@ private fun ToggleRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
+            if (subtitle.isNotEmpty()) Text(
                 text = subtitle,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

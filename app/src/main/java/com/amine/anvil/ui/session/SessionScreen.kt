@@ -73,6 +73,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.amine.anvil.data.db.SetEntity
 import com.amine.anvil.domain.formatKg
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import com.amine.anvil.ui.common.formatClock
 import com.amine.anvil.ui.common.gymTime
 import com.amine.anvil.ui.common.formatDuration
@@ -90,10 +96,19 @@ fun SessionScreen(
     onAddExercise: () -> Unit,
     onAddSet: (String) -> Unit,
     onDeleteSet: (Long) -> Unit,
+    onEditSet: (Long) -> Unit,
+    onSkip: (String) -> Unit,
+    onUnskip: (String) -> Unit,
+    onLater: (String) -> Unit,
     onStartRest: () -> Unit,
     onAdjustRest: (Int) -> Unit,
     onStopRest: () -> Unit,
     onFinish: () -> Unit,
+    onCancel: () -> Unit,
+    removed: SetEntity?,
+    onUndo: () -> Unit,
+    onRestore: () -> Unit,
+    onForget: () -> Unit,
     onBack: () -> Unit,
 ) {
     // Focus mode is the default: one thing at a time, the rest one tap away.
@@ -102,11 +117,19 @@ fun SessionScreen(
     var warm by rememberSaveable(state.workoutId) { mutableStateOf(false) }
     var skipped by rememberSaveable(state.workoutId) { mutableStateOf(false) }
     val listState = rememberLazyListState()
-    val next = state.exercises.firstOrNull { it.lift != null && it.workingSets.size < it.lift.sets }
+    val open = state.exercises.filter { it.lift != null && it.workingSets.size < it.lift.sets }
+    val next = open.firstOrNull()
     LaunchedEffect(focused, next?.exercise?.id) {
         if (focused && next != null) listState.scrollToItem(0)
     }
     var confirmFinish by remember { mutableStateOf(false) }
+    var confirmCancel by remember { mutableStateOf(false) }
+    val snackbars = remember { SnackbarHostState() }
+    LaunchedEffect(removed) {
+        val set = removed ?: return@LaunchedEffect
+        if (snackbars.showSnackbar("Removed ${set.short()}", "Restore", duration = SnackbarDuration.Long) == SnackbarResult.ActionPerformed) onRestore()
+        else onForget()
+    }
 
     val target = state.exercises.sumOf { it.lift?.sets ?: 0 }
     val warming = target > 0 && state.totalSets == 0 && !warm
@@ -115,6 +138,7 @@ fun SessionScreen(
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while(true) { delay(1000L); now = System.currentTimeMillis() } }
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbars) },
         topBar = {
             TopAppBar(
                 title = {
@@ -146,6 +170,9 @@ fun SessionScreen(
                     }
                 },
                 actions = {
+                    if (state.exercises.any { it.sets.isNotEmpty() }) IconButton(onUndo) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo last set")
+                    }
                     TextButton(onClick = { confirmFinish = true }) { Text("Finish") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -171,8 +198,8 @@ fun SessionScreen(
                 RestBar(rest, onAdjustRest, onStopRest)
             }
 
-            if (state.exercises.isEmpty()) {
-                EmptySession(onAddExercise)
+            if (state.exercises.isEmpty() && state.skipped.isEmpty()) {
+                EmptySession(onAddExercise) { confirmCancel = true }
             } else {
                 LazyColumn(
                     state = listState,
@@ -184,8 +211,10 @@ fun SessionScreen(
                     if (target > 0) item {
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Tag(if(logged==target) "ALL SETS DONE" else if(state.short) "QUICK SESSION" else "WORKING SETS",Fire)
-                                Text(if(logged==target) "Ready to finish" else if(focused) (if(checking) "Quick check-in" else if(warming) "Warm-up first" else "One lift at a time") else "$logged of $target complete",style=MaterialTheme.typography.bodyMedium)
+                                val lifts = state.exercises.count { it.lift != null }
+                                Text(if(logged==target) "All sets done" else if(focused && checking) "Quick check-in" else if(focused && warming) "Warm-up first"
+                                    else if(focused) "Exercise ${lifts-open.size+1} of $lifts" else "$logged of $target sets done",style=MaterialTheme.typography.titleMedium)
+                                if(focused && !warming) open.getOrNull(1)?.let { Text("Next: ${it.lift?.title}",style=MaterialTheme.typography.bodySmall,color=Muted,maxLines=1,overflow=TextOverflow.Ellipsis) }
                             }
                             if(next!=null) FilterChip(focused,{focused=!focused},{Text(if(focused)"Show all" else "Focus mode")})
                             else Button({confirmFinish=true}) { Text("Review") }
@@ -200,8 +229,15 @@ fun SessionScreen(
                             entry = entry, onVariant = onVariant,
                             strictPullups = state.strictPullups, onStrictPullups = onStrictPullups,
                             onAddSet = { onAddSet(entry.exercise.id) },
-                            onDeleteSet = onDeleteSet,
+                            onDeleteSet = onDeleteSet, onEditSet = onEditSet,
+                            onSkip = onSkip, onLater = onLater.takeIf { open.size > 1 },
                         )
+                    }
+                    items(if (focused && warming) emptyList() else state.skipped, key = { "skip" + it.first }) { (slot, title) ->
+                        Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Skipped: $title", Modifier.weight(1f), color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            TextButton({ onUnskip(slot) }) { Text("Bring back") }
+                        }
                     }
                     if (focused && next != null && !more) item {
                         TextButton({ more = true }, Modifier.fillMaxWidth()) { Text("More", color = Muted) }
@@ -213,11 +249,21 @@ fun SessionScreen(
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text("Start rest timer") }
                     }
+                    item {
+                        TextButton({ confirmCancel = true }, Modifier.fillMaxWidth()) {
+                            Text("Cancel workout", color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 }
             }
         }
     }
 
+    if (confirmCancel) CancelDialog(state.exercises.sumOf { it.sets.size }, { confirmCancel = false }) {
+        confirmCancel = false
+        onCancel()
+    }
+    LaunchedEffect(state.over) { if (state.over) onBack() }
     if (confirmFinish && state.totalSets > 0) {
         Recap(state, { confirmFinish = false }, { confirmFinish = false; onFinish() })
     } else if (confirmFinish) {
@@ -226,8 +272,8 @@ fun SessionScreen(
             title = { Text("Finish session?") },
             text = {
                 Text(
-                    if (state.exercises.none { it.sets.isNotEmpty() }) "Nothing was logged, so this session will just be dropped."
-                    else "Save warm-up sets only? Your rotation will stay here."
+                    if (state.exercises.none { it.sets.isNotEmpty() }) "Nothing logged. It will not be saved."
+                    else "Only warm-up sets logged."
                 )
             },
             confirmButton = {
@@ -241,7 +287,16 @@ fun SessionScreen(
 }
 
 @Composable
-private fun EmptySession(onAddExercise: () -> Unit) {
+fun CancelDialog(sets: Int, onKeep: () -> Unit, onDelete: () -> Unit) = AlertDialog(
+    onDismissRequest = onKeep,
+    title = { Text("Delete this workout?") },
+    text = if (sets > 0) ({ Text(if (sets == 1) "1 logged set goes with it." else "$sets logged sets go with it.") }) else null,
+    confirmButton = { TextButton(onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) } },
+    dismissButton = { TextButton(onKeep) { Text("Keep") } },
+)
+
+@Composable
+private fun EmptySession(onAddExercise: () -> Unit, onCancel: () -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -249,13 +304,9 @@ private fun EmptySession(onAddExercise: () -> Unit) {
         ) {
             Text("Nothing logged yet", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Add your first exercise and the app will fill in last session's numbers for you.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(12.dp))
             Button(onClick = onAddExercise) { Text("Add exercise") }
+            TextButton(onCancel) { Text("Cancel workout", color = MaterialTheme.colorScheme.error) }
         }
     }
 }
@@ -307,6 +358,8 @@ private fun ExerciseBlock(
     strictPullups: Boolean, onStrictPullups: (Boolean) -> Unit,
     onAddSet: () -> Unit,
     onDeleteSet: (Long) -> Unit,
+    onEditSet: (Long) -> Unit,
+    onSkip: (String) -> Unit, onLater: ((String) -> Unit)?,
 ) {
     val lift = entry.lift
     val count = entry.workingSets.size
@@ -317,7 +370,7 @@ private fun ExerciseBlock(
         Column(Modifier.fillMaxHeight(.88f).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(lift?.title ?: entry.exercise.name, style = MaterialTheme.typography.headlineSmall)
-            if (entry.exercise.id == BENCH) Text("Warm up with the empty bar, then gradually increase to your working weight. Use safeties or a spotter. For paused reps, settle briefly at the chest without bouncing.", color = Fire)
+            if (entry.exercise.id == BENCH) Text("Use safeties or a spotter.", color = Fire)
             Guide(entry.exercise)
             Spacer(Modifier.height(30.dp))
         }
@@ -332,25 +385,28 @@ private fun ExerciseBlock(
                 if (versions.size > 1) TextButton({ choosing = !choosing }) { Text(if (choosing) "Close" else "Variation") }
             }
             if (choosing && lift != null) {
-                Text(if (entry.sets.isEmpty()) "Each version has its own log and weights. Your choice is kept for next time."
-                    else "The sets you logged today move to the version you pick.", color = Muted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    versions.forEach { v -> FilterChip(lift.id == v.id, { onVariant(lift.slot, v.id) }, { Text(v.label + picks[v.id]?.let { "  ·  $it" }.orEmpty()) }) }
+                if (entry.sets.isNotEmpty()) Text("Today's sets move along.", color = Muted)
+                versions.chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        pair.forEach { v -> VersionCard(v, lift.id == v.id, Modifier.weight(1f)) { onVariant(lift.slot, v.id); choosing = false } }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
                 }
                 if (lift.id in pullups) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
                     FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
                 }
             }
-            if (lift != null && !done) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id) { guide = true }
+            if (lift != null && !done && !choosing) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id, entry.exercise.name) { guide = true }
+            if (lift != null && !done && !choosing) tipFor(entry.exercise.id)?.let { Text("Grip: ${it.grip}", style = MaterialTheme.typography.bodyMedium) }
             val beat = entry.previous.getOrNull(count)
             entry.next?.let { target ->
                 Surface(shape=MaterialTheme.shapes.medium,color=Ink,modifier=Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text(target.label(entry.exercise.perHand),color=Fire,style=MaterialTheme.typography.titleLarge)
-                        Text("${target.role}   ·   Leave ${target.rir} reps in reserve",style=MaterialTheme.typography.labelLarge)
+                        Text((if (target.role == "Work") "" else "${target.role}   ·   ") + "Stop ${target.rir} reps before failure",style=MaterialTheme.typography.labelLarge)
                         beat?.let { Text("To beat   ${it.short()}",style=MaterialTheme.typography.labelLarge) }
-                        Text(target.why,color=Muted,style=MaterialTheme.typography.bodySmall)
+                        if (target.why.isNotEmpty()) Text(target.why,color=Muted,style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -363,12 +419,12 @@ private fun ExerciseBlock(
             if (entry.sets.isNotEmpty()) HorizontalDivider()
             entry.sets.forEachIndexed { index, set ->
                 val last = entry.previous.getOrNull(entry.workingSets.indexOf(set))
-                SetRow(index+1, set, entry.exercise.perHand, last != null && set.beats(last)) { onDeleteSet(set.id) }
+                SetRow(index+1, set, entry.exercise.perHand, last != null && set.beats(last), { onEditSet(set.id) }) { onDeleteSet(set.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 // The picture opens the guide too, so the button only shows without one.
                 if (lift == null || done || entry.exercise.id !in com.amine.anvil.ui.common.pictures())
-                    OutlinedButton({ guide = true }, Modifier.heightIn(min=48.dp)) { Text("Guide") }
+                    OutlinedButton({ guide = true }, Modifier.heightIn(min=48.dp)) { Text("How to") }
                 Button(onAddSet, Modifier.weight(1f).heightIn(min=48.dp),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = if (done) MaterialTheme.colorScheme.tertiaryContainer else Fire,
@@ -376,14 +432,33 @@ private fun ExerciseBlock(
                     Text(if (done) "✓  Done  /  + set" else if (lift == null) "+ Log set" else "Log set ${count+1} of ${lift.sets}", fontWeight = FontWeight.Bold)
                 }
             }
+            if (lift != null && !done) Row {
+                if (onLater != null) TextButton({ onLater(lift.slot) }, Modifier.weight(1f)) { Text("Do it later") }
+                TextButton({ onSkip(lift.slot) }, Modifier.weight(1f)) { Text(if (count > 0) "Skip the rest" else "Skip") }
+            }
+        }
+    }
+}
+
+/** One way to do the lift, shown as its movement. */
+@Composable
+private fun VersionCard(v: Variant, selected: Boolean, modifier: Modifier, onPick: () -> Unit) {
+    Surface(onPick, modifier, shape = MaterialTheme.shapes.medium, color = Ink,
+        border = androidx.compose.foundation.BorderStroke(if (selected) 2.dp else 1.dp, if (selected) Fire else MaterialTheme.colorScheme.outlineVariant)) {
+        Column {
+            com.amine.anvil.ui.common.pictures()[v.id]?.let { com.amine.anvil.ui.common.Movement(it, Modifier.fillMaxWidth().height(130.dp)) }
+            Column(Modifier.padding(10.dp)) {
+                Text(v.label, style = MaterialTheme.typography.labelLarge, color = if (selected) Fire else MaterialTheme.colorScheme.onSurface)
+                picks[v.id]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Muted) }
+            }
         }
     }
 }
 
 @Composable
-private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, better: Boolean, onDelete: () -> Unit) {
+private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, better: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = "Edit set", onClick = onEdit).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -398,19 +473,13 @@ private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, better: Boolean
             modifier = Modifier.weight(1f),
         )
         Text(
-            text = "${set.reps} reps" + (set.rir?.let { " · $it RIR" } ?: ""),
+            text = "${set.reps} reps" + (set.rir?.let { if (it >= 4) " · 4+ left" else " · $it left" } ?: ""),
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
         if (better) Text("▲", Modifier.padding(end = 6.dp).semantics { contentDescription = "Better than last time" },
             color = MaterialTheme.colorScheme.tertiary)
-        Text(
-            text = if (set.e1rm > 0) "≈${set.e1rm.roundToInt()}" else "—",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(44.dp),
-        )
-        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+        IconButton(onClick = onDelete, modifier = Modifier.size(44.dp)) {
             Icon(
                 Icons.Default.Delete,
                 contentDescription = "Delete set",

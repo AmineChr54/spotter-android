@@ -93,7 +93,7 @@ private fun MuscleMap(state: ProgressState, close: () -> Unit) {
                         }
                     }
                 }
-                Text("Helping muscles count as half a set. A full bar is $MUSCLE_GOAL sets, a rough target and not a limit.",
+                Text("Full bar = $MUSCLE_GOAL sets",
                     style = MaterialTheme.typography.bodySmall, color = Muted)
                 Button(close, Modifier.fillMaxWidth()) { Text("Done") }
             }

@@ -169,6 +169,7 @@ private fun AnvilRoot(widgetRequest: Long) {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             com.amine.anvil.ui.weight.BodyWeightCard()
                             com.amine.anvil.ui.prs.ProgressCards()
+                            com.amine.anvil.ui.food.FoodCard()
                         }
                     }
                 }

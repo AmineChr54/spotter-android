@@ -46,11 +46,13 @@ There is no warranty for either. This is not a medical device and must not be us
 
 ## Changes made for Spotter
 
-Spotter shows a skin figure built from two sources. The result, `anatomy.bin`, is licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
+Adapted from Écorché by Charleeh, https://github.com/Charleeh/ecorche, with the sources credited above. The result, `anatomy.bin`, is licensed under CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/
 
-- **Écorché** by Charleeh, https://github.com/Charleeh/ecorche, CC BY-SA 4.0, with the sources credited above. It supplies the muscle regions and the muscle relief.
-- **Human Base Meshes** by Blender Studio, version 1.4.1, asset "Body Male - Realistic" with its eyes, https://www.blender.org/download/demo-files/#assets, CC0 1.0. It supplies the skin surface.
+- The meshes were grouped into training regions and parts hidden inside the body were removed.
+- The muscles were enlarged to a more athletic build. Eleven displacement channels were added so the size of each region can be adjusted.
+- The skull, face, teeth, eyes and ears were replaced by one smooth, blank head shape computed from their outline.
+- Colours were replaced and ambient occlusion was baked again. Positions, colours and indices were repacked. The renderer applies custom shading and highlights.
 
-Changes: The skin was remeshed to an even density and fitted onto the Écorché muscles. Each point took the name of the muscle beneath it, which was grouped into training regions, and a smoothed version of its relief. Muscle volume was increased to an athletic build. Displacement channels per region were added so the shape can be adjusted. Shorts, short hair, skin colours and baked ambient occlusion were added. No Écorché geometry is drawn directly any more. The renderer applies custom shading and highlights.
+"Body Male - Realistic" from Human Base Meshes 1.4.1 by Blender Studio (CC0 1.0, https://www.blender.org/download/demo-files/#assets) guided where and in which direction the muscles grow. None of its geometry is included.
 
 The cropped blue bust on the dashboard was rendered in Blender from the Écorché model and is licensed under CC BY-SA 4.0 too.

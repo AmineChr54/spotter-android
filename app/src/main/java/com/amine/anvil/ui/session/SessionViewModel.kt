@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
@@ -58,6 +59,7 @@ data class SessionState(
     val loaded: Boolean = false,
     val short: Boolean = false,
     val stage: String = "",
+    val strictPullups: Boolean = true,
 ) {
     val totalSets: Int get() = exercises.sumOf { it.workingSets.size }
     val volumeKg: Double
@@ -106,6 +108,7 @@ class SessionViewModel(
 
     private fun storeRest(end: Long, duration: Int) {
         timerPrefs.edit().putLong("workout",workoutId).putLong("end",end).putInt("duration",duration).apply()
+        RestAlarm.schedule(getApplication(),end)
     }
 
     val restSeconds: StateFlow<Int> = settings.restSeconds
@@ -114,23 +117,29 @@ class SessionViewModel(
     val keepScreenOn: StateFlow<Boolean> = settings.keepScreenOn
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    /** Starts as true so the question does not flash up while loading. */
+    val checkedIn: StateFlow<Boolean> = repo.checkins().map { all -> all.any { it.workoutId == workoutId } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun saveCheckin(entry: com.amine.anvil.data.db.CheckinEntity) { viewModelScope.launch { repo.saveCheckin(entry) } }
+
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val state: StateFlow<SessionState> = combine(
         repo.workout(workoutId),
         repo.setsForWorkout(workoutId),
-        repo.allExercises(), settings.grip, repo.coaching(),
-    ) { workout, sets, library, grip, coach ->
+        repo.allExercises(), settings.style, repo.coaching(),
+    ) { workout, sets, library, (swaps, strict), coach ->
         if (workout == null) return@combine SessionState(loaded = true)
         val byId = library.associateBy { it.id }
         val day = DayType.from(workout.dayType)
         val short = workout.note?.contains("short") == true
-        val lifts = coach.plan(day, short, grip, sets, workout.note?.contains("intro") ?: coach.intro)
+        val lifts = coach.plan(day, short, swaps, sets, workout.note?.contains("intro") ?: coach.intro, strict)
             .associateBy { it.lift.id }
         val grouped = sets.groupBy { it.exerciseId }
         val ordered = lifts.keys + grouped.keys
         SessionState(
             short = short, stage = coach.stage,
-            workoutId = workout.id,
+            workoutId = workout.id, strictPullups = strict,
             dayType = DayType.from(workout.dayType),
             startedAt = workout.startedAt,
             exercises = ordered.mapNotNull { id ->
@@ -225,7 +234,16 @@ class SessionViewModel(
         viewModelScope.launch { repo.deleteSet(id) }
     }
 
-    fun chooseGrip(id: String) { viewModelScope.launch { settings.chooseGrip(id) } }
+    /** Sets already logged today move along, so a late correction costs one tap. */
+    fun chooseVariant(slot: String, id: String) {
+        val from = state.value.exercises.firstOrNull { it.lift?.slot == slot && it.sets.isNotEmpty() }?.exercise?.id
+        viewModelScope.launch {
+            settings.chooseVariant(slot, id)
+            if (from != null && from != id) repo.moveSets(workoutId, from, id)
+        }
+    }
+
+    fun setStrictPullups(value: Boolean) { viewModelScope.launch { settings.setStrictPullups(value) } }
 
     fun addExercise(exerciseId: String) = openDraft(exerciseId)
 
@@ -235,9 +253,9 @@ class SessionViewModel(
         viewModelScope.launch {
             val total = seconds ?: settings.restSeconds.first()
             val endsAt = System.currentTimeMillis() + total * 1000L
+            RestAlarm.cancel(getApplication())
             storeRest(endsAt,total)
             _rest.value = RestState(endsAt, total, total)
-            RestAlarm.cancel(getApplication())
             tick()
         }
     }
@@ -269,10 +287,7 @@ class SessionViewModel(
                 val endsAt = _rest.value.endsAt ?: break
                 val remaining = remainingFrom(endsAt)
                 _rest.value = _rest.value.copy(remainingSeconds = remaining)
-                if (remaining <= 0) {
-                    RestAlarm.fire(getApplication())
-                    break
-                }
+                if (remaining <= 0) break // RestReceiver does the alerting.
                 delay(250)
             }
         }

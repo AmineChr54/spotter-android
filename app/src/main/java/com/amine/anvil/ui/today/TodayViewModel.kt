@@ -1,5 +1,9 @@
 package com.amine.anvil.ui.today
 
+import com.amine.anvil.domain.Forecast
+import com.amine.anvil.domain.Streak
+import com.amine.anvil.domain.forecast
+import com.amine.anvil.domain.streak
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amine.anvil.AnvilApp
@@ -29,22 +33,26 @@ data class TodayState(
     val pullups: Int? = null,
     val recent: List<com.amine.anvil.data.db.WorkoutSummary> = emptyList(),
     val coach: Coach = Coach(),
-    val grip: String? = null,
+    val swaps: Map<String, String> = emptyMap(), val strictPullups: Boolean = true,
     val live: List<com.amine.anvil.data.db.SetEntity> = emptyList(),
+    val streak: Streak = Streak(0, 0),
+    val forecast: Forecast = Forecast.NeedsData(0),
     val ready: Boolean = false,
 )
 
 class TodayViewModel(private val repo: Repository, settings: SettingsStore) : ViewModel() {
-    val state = combine(repo.history(), repo.activeWorkout(), repo.workSets(), settings.grip) { history, active, work, grip ->
+    val state = combine(repo.history(), repo.activeWorkout(), repo.workSets(), settings.style) { history, active, work, (swaps, strict) ->
         val coach = Coach(history,work,active?.startedAt ?: System.currentTimeMillis())
         val bench = work.filter { it.exerciseId == BENCH }
         TodayState(
             active = active,
-            suggestion = coach.next, count = coach.count, coach = coach, grip = grip,
+            suggestion = coach.next, count = coach.count, coach = coach, swaps = swaps, strictPullups = strict,
             live = work.filter { it.workoutId == active?.id },
             bench = bench.maxOfOrNull { it.weightKg },
             estimate = bench.maxOfOrNull { it.e1rm }?.takeIf { it > 0 },
             pullups = work.filter { it.exerciseId == PULLUP && !it.assisted && it.weightKg == 0.0 }.maxOfOrNull { it.reps },
+            streak = streak(history.filter { it.setCount > 0 }.map { it.startedAt }, java.time.LocalDate.now()),
+            forecast = forecast(bench.map { it.performedAt to it.e1rm }, 100.0, System.currentTimeMillis()),
             recent = history, ready = true,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())

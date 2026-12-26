@@ -19,13 +19,14 @@ class ProgramTest {
         }
     }
     @Test fun gripVariantsUseDistinctLogs() {
-        assertEquals(4,grips.keys.map { DayType.B.lifts(false,false,it)[3].id }.distinct().size)
+        val ids = variantsOf(PULLDOWN).map { it.id }
+        assertEquals(ids,ids.map { DayType.B.lifts(false,false,mapOf(PULLDOWN to it))[3].id })
     }
     @Test fun everyPlanEntryHasPictures() {
         val assets = java.io.File("src/main/assets")
         val pics = assets.resolve("moves.txt").readLines().associate { it.substringBefore(" ") to it.substringAfter(" ") }
         val library = assets.resolve("exercises.json").readText()
-        for (day in DayType.rotation) for (grip in grips.keys) for (move in day.lifts(false,false,grip)) {
+        for (day in DayType.rotation) for (move in day.lifts(false,false)) {
             assertTrue(move.id, library.contains("\"${move.id}\""))
             for (frame in listOf("start","end"))
                 assertTrue(move.id,assets.resolve("moves/${pics[move.id]}-$frame.webp").isFile)

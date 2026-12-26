@@ -1,6 +1,8 @@
 package com.amine.anvil.data
 
 import com.amine.anvil.data.db.AnvilDatabase
+import com.amine.anvil.data.db.BodyWeightEntity
+import com.amine.anvil.data.db.CheckinEntity
 import com.amine.anvil.data.db.E1rmPoint
 import com.amine.anvil.data.db.ExerciseEntity
 import com.amine.anvil.data.db.LastPerformance
@@ -32,6 +34,8 @@ class Repository(private val db: AnvilDatabase) {
     private val exercises = db.exerciseDao()
     private val workouts = db.workoutDao()
     private val sets = db.setDao()
+    private val weights = db.bodyWeightDao()
+    private val checkins = db.checkinDao()
 
     // --- exercises -------------------------------------------------------
 
@@ -173,6 +177,11 @@ class Repository(private val db: AnvilDatabase) {
 
     suspend fun deleteSet(id: Long) = sets.delete(id)
 
+    suspend fun moveSets(workoutId: Long, from: String, to: String) = sets.move(workoutId, from, to)
+
+    suspend fun setAssisted(workoutId: Long, exerciseId: String, assisted: Boolean) =
+        sets.setAssisted(workoutId, exerciseId, assisted)
+
     suspend fun updateSet(set: SetEntity) = sets.update(
         set.copy(e1rm = OneRepMax.forStorage(set.weightKg, set.reps, set.isWarmup || set.assisted))
     )
@@ -182,6 +191,45 @@ class Repository(private val db: AnvilDatabase) {
     fun personalRecords(): Flow<List<PrRow>> = sets.observePersonalRecords()
 
     fun e1rmHistory(exerciseId: String): Flow<List<E1rmPoint>> = sets.observeE1rmHistory(exerciseId)
+
+    // --- check-in --------------------------------------------------------
+
+    fun checkins(): Flow<List<CheckinEntity>> = checkins.observeAll()
+
+    suspend fun saveCheckin(entry: CheckinEntity) = checkins.save(entry)
+
+    suspend fun exportCheckinCsv(): String {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        return buildString {
+            appendLine("datetime,workoutId,energy,lastMeal,lastCoffee,gym")
+            for (c in checkins.observeAll().first().reversed()) appendLine(
+                listOf(stamp.format(Date(c.answeredAt)), c.workoutId, c.energy, c.meal ?: "", c.coffee ?: "", c.crowd ?: "")
+                    .joinToString(",")
+            )
+        }
+    }
+
+    // --- body weight -----------------------------------------------------
+
+    fun bodyWeights(): Flow<List<BodyWeightEntity>> = weights.observeAll()
+
+    suspend fun logBodyWeight(scaleKg: Double, extrasKg: Double, worn: Set<String>) = weights.insert(
+        BodyWeightEntity(measuredAt = System.currentTimeMillis(), scaleKg = scaleKg,
+            extrasKg = extrasKg, items = worn.joinToString("|"))
+    )
+
+    suspend fun deleteBodyWeight(id: Long) = weights.delete(id)
+
+    suspend fun exportBodyWeightCsv(): String {
+        val stamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+        return buildString {
+            appendLine("datetime,scaleKg,extrasKg,bodyKg,items")
+            for (w in weights.observeAll().first().reversed()) appendLine(
+                "${stamp.format(Date(w.measuredAt))},${w.scaleKg},${w.extrasKg}," +
+                    String.format(Locale.US, "%.2f", w.bodyKg) + ",\"${w.items}\""
+            )
+        }
+    }
 
     // --- export ----------------------------------------------------------
 

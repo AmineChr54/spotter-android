@@ -66,6 +66,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +83,10 @@ import kotlin.math.roundToInt
 fun SessionScreen(
     state: SessionState,
     rest: RestState,
-    onGrip: (String) -> Unit,
+    checkedIn: Boolean,
+    onCheckin: (com.amine.anvil.data.db.CheckinEntity) -> Unit,
+    onVariant: (slot: String, id: String) -> Unit,
+    onStrictPullups: (Boolean) -> Unit,
     onAddExercise: () -> Unit,
     onAddSet: (String) -> Unit,
     onDeleteSet: (Long) -> Unit,
@@ -91,7 +96,11 @@ fun SessionScreen(
     onFinish: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var focused by rememberSaveable { mutableStateOf(false) }
+    // Focus mode is the default: one thing at a time, the rest one tap away.
+    var focused by rememberSaveable { mutableStateOf(true) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    var warm by rememberSaveable(state.workoutId) { mutableStateOf(false) }
+    var skipped by rememberSaveable(state.workoutId) { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val next = state.exercises.firstOrNull { it.lift != null && it.workingSets.size < it.lift.sets }
     LaunchedEffect(focused, next?.exercise?.id) {
@@ -100,6 +109,8 @@ fun SessionScreen(
     var confirmFinish by remember { mutableStateOf(false) }
 
     val target = state.exercises.sumOf { it.lift?.sets ?: 0 }
+    val warming = target > 0 && state.totalSets == 0 && !warm
+    val checking = warming && !checkedIn && !skipped
     val logged = state.exercises.sumOf { minOf(it.lift?.sets ?: 0, it.workingSets.size) }
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while(true) { delay(1000L); now = System.currentTimeMillis() } }
@@ -174,21 +185,27 @@ fun SessionScreen(
                         Row(verticalAlignment=Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Tag(if(logged==target) "ALL SETS DONE" else if(state.short) "QUICK SESSION" else "WORKING SETS",Fire)
-                                Text(if(logged==target) "Ready to finish" else if(focused) "One lift at a time" else "$logged of $target complete",style=MaterialTheme.typography.bodyMedium)
+                                Text(if(logged==target) "Ready to finish" else if(focused) (if(checking) "Quick check-in" else if(warming) "Warm-up first" else "One lift at a time") else "$logged of $target complete",style=MaterialTheme.typography.bodyMedium)
                             }
                             if(next!=null) FilterChip(focused,{focused=!focused},{Text(if(focused)"Show all" else "Focus mode")})
                             else Button({confirmFinish=true}) { Text("Review") }
                         }
                     }
-                    if(target > 0 && state.totalSets == 0) item { Warmup(state) }
-                    items(if(focused && next!=null) listOf(next) else state.exercises, key = { it.exercise.id }) { entry ->
+                    if(checking) item { Checkin(state.workoutId, onCheckin) { skipped = true } }
+                    if(warming && !(checking && focused)) item {
+                        Warmup(state.dayType,state.exercises.firstOrNull()?.lift,state.exercises.firstOrNull()?.prescription?.targets?.firstOrNull()?.kg) { warm = true }
+                    }
+                    items(if(focused && warming) emptyList() else if(focused && next!=null) listOf(next) else state.exercises, key = { it.exercise.id }) { entry ->
                         ExerciseBlock(
-                            entry = entry, onGrip = onGrip,
+                            entry = entry, onVariant = onVariant,
+                            strictPullups = state.strictPullups, onStrictPullups = onStrictPullups,
                             onAddSet = { onAddSet(entry.exercise.id) },
                             onDeleteSet = onDeleteSet,
                         )
                     }
-                    item {
+                    if (focused && next != null && !more) item {
+                        TextButton({ more = true }, Modifier.fillMaxWidth()) { Text("More", color = Muted) }
+                    } else item {
                         OutlinedButton(onClick = onAddExercise, modifier = Modifier.fillMaxWidth()) { Text("+   Extra exercise") }
                         Spacer(Modifier.height(8.dp))
                         FilledTonalButton(
@@ -283,10 +300,11 @@ private fun RestBar(rest: RestState, onAdjust: (Int) -> Unit, onStop: () -> Unit
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ExerciseBlock(
-    entry: SessionExercise, onGrip: (String) -> Unit,
+    entry: SessionExercise, onVariant: (slot: String, id: String) -> Unit,
+    strictPullups: Boolean, onStrictPullups: (Boolean) -> Unit,
     onAddSet: () -> Unit,
     onDeleteSet: (Long) -> Unit,
 ) {
@@ -307,40 +325,50 @@ private fun ExerciseBlock(
     Surface(shape = MaterialTheme.shapes.large, color = Panel, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
             if (lift != null) Tag("${if(done) "COMPLETE" else "SET ${count+1} OF ${lift.sets}"}    ·    ${formatClock(lift.rest)} REST", Fire)
-            Text(lift?.title ?: entry.exercise.name, style = MaterialTheme.typography.titleLarge)
+            val versions = lift?.let { variantsOf(it.slot) }.orEmpty()
+            var choosing by remember { mutableStateOf(false) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(lift?.title ?: entry.exercise.name, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (versions.size > 1) TextButton({ choosing = !choosing }) { Text(if (choosing) "Close" else "Variation") }
+            }
+            if (choosing && lift != null) {
+                Text(if (entry.sets.isEmpty()) "Each version has its own log and weights. Your choice is kept for next time."
+                    else "The sets you logged today move to the version you pick.", color = Muted)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    versions.forEach { v -> FilterChip(lift.id == v.id, { onVariant(lift.slot, v.id) }, { Text(v.label + picks[v.id]?.let { "  ·  $it" }.orEmpty()) }) }
+                }
+                if (lift.id in pullups) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(strictPullups, { onStrictPullups(true) }, { Text("Strict") })
+                    FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
+                }
+            }
             if (lift != null && !done) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id) { guide = true }
+            val beat = entry.previous.getOrNull(count)
             entry.next?.let { target ->
                 Surface(shape=MaterialTheme.shapes.medium,color=Ink,modifier=Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text(target.label(entry.exercise.perHand),color=Fire,style=MaterialTheme.typography.titleLarge)
                         Text("${target.role}   ·   Leave ${target.rir} reps in reserve",style=MaterialTheme.typography.labelLarge)
+                        beat?.let { Text("To beat   ${it.short()}",style=MaterialTheme.typography.labelLarge) }
                         Text(target.why,color=Muted,style=MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             if (entry.exercise.perHand && entry.next == null) Text("Weight per hand", style = MaterialTheme.typography.bodySmall, color = Muted)
-            if (entry.exercise.id == PULLUP) Text("Choose assisted or strict. For strict reps log added weight only.", color = Muted)
-            if (lift?.id in grips && entry.sets.isEmpty()) {
-                Text("Pick a comfortable grip and keep it consistent. Each grip has its own log.", color = Muted)
-                grips.entries.chunked(2).forEach { pair ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        pair.forEach { (id, label) ->
-                            androidx.compose.material3.FilterChip(entry.exercise.id == id, { onGrip(id) }, { Text(label) })
-                        }
-                    }
-                }
-            }
-            if (entry.previous.isNotEmpty()) {
+            if (entry.previous.isNotEmpty() && (entry.next == null || beat == null)) {
                 Text("Last   " + entry.previous.joinToString("   ·   ") { if(it.assisted) "Assisted × ${it.reps}" else "${it.weightKg.formatKg()} × ${it.reps}" },
                     style = MaterialTheme.typography.bodyMedium, color = Muted)
 
             }
             if (entry.sets.isNotEmpty()) HorizontalDivider()
             entry.sets.forEachIndexed { index, set ->
-                SetRow(index+1, set, entry.exercise.perHand) { onDeleteSet(set.id) }
+                val last = entry.previous.getOrNull(entry.workingSets.indexOf(set))
+                SetRow(index+1, set, entry.exercise.perHand, last != null && set.beats(last)) { onDeleteSet(set.id) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton({ guide = true }, Modifier.heightIn(min=48.dp)) { Text("Guide") }
+                // The picture opens the guide too, so the button only shows without one.
+                if (lift == null || done || entry.exercise.id !in com.amine.anvil.ui.common.pictures())
+                    OutlinedButton({ guide = true }, Modifier.heightIn(min=48.dp)) { Text("Guide") }
                 Button(onAddSet, Modifier.weight(1f).heightIn(min=48.dp),
                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                         containerColor = if (done) MaterialTheme.colorScheme.tertiaryContainer else Fire,
@@ -353,7 +381,7 @@ private fun ExerciseBlock(
 }
 
 @Composable
-private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, onDelete: () -> Unit) {
+private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, better: Boolean, onDelete: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -374,6 +402,8 @@ private fun SetRow(index: Int, set: SetEntity, perHand: Boolean, onDelete: () ->
             style = MaterialTheme.typography.bodyLarge,
             modifier = Modifier.weight(1f),
         )
+        if (better) Text("▲", Modifier.padding(end = 6.dp).semantics { contentDescription = "Better than last time" },
+            color = MaterialTheme.colorScheme.tertiary)
         Text(
             text = if (set.e1rm > 0) "≈${set.e1rm.roundToInt()}" else "—",
             style = MaterialTheme.typography.bodyMedium,

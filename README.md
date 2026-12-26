@@ -6,7 +6,7 @@ A local Android lifting log for nights when you want to get through a workout wi
 
 ## Training
 
-Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Pick **Quick** for the first three exercises or choose **Focus mode** during a session to see one movement at a time. Tap a movement picture for a larger reference, cues and an interactive muscle view.
+Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Pick **Quick** for the first three exercises and see one movement at a time in **Focus mode**, or tap **Show all** for the full list. Tap a movement picture for a larger reference, cues and an interactive muscle view.
 
 | Day | Main lifts | Full session after ramp-up |
 | --- | --- | --- |
@@ -29,7 +29,16 @@ The bench goal tracks actual weight. Records use the Epley estimate for sets up 
 ## Phone features
 
 - In Settings, preview the 4 × 2 and 2 × 2 widget and request home screen placement. Long press it in the launcher to resize. Tap Start to train immediately or tap the background to review the plan. During a workout, the widget shows elapsed time and Resume. Allow notifications for a separate silent gym clock in the notification shade. Finish the workout to stop the clock.
-- Rest timers follow each movement. Android can delay or suppress alerts if it suspends the app, stops the process or blocks notifications.
+- Track your body weight on the Progress tab. Enter what the scale says, tap what you are wearing, and the app subtracts it. The weights of clothes are estimates you can adjust.
+- Tap **Variation** on an exercise to do it with a machine, dumbbells, a bar or another grip. Each version keeps its own log, because loads do not carry over.
+- When a set leaves clearly more reps than planned, the next set goes up in weight, by about 15% at most.
+- Rest timers follow each movement and run as a system alarm. When rest ends the phone vibrates for one second and chimes in connected headphones at alarm volume. It can also say the next set, using the phone's own English voice. Over another app a small **Set ready** bubble appears for 20 seconds. Settings can turn each of these off, or let Spotter open itself (beta). Bubble and opening need permission to display over other apps. Sound and opening stay off during calls or while the microphone is in use.
+- Each set shows last time's result as the number to beat. The home screen counts workouts per week, three keep the streak alive. The bench tile gives a rough date for 100 kg once there is a clear trend.
+- An optional ten-second check-in asks for energy, last meal, last coffee and how full the gym is. After eight of them the Progress tab shows what your good days have in common. The muscle map next to it lights up what you trained in the last seven days.
+- **Shape** in the body map adjusts the figure with 11 sliders. The values stay on the phone.
+- The food estimate on the Progress tab is a small calculator: pick a food, type the grams, see rough calories and protein plus the total. Typical values are bundled and nothing is saved.
+- **Best pick** and **Good pick** marks behind Variation come from a [short research review](docs/exercise-research.md).
+- Each workout opens with a guided warm-up of four minutes. Three minutes on the treadmill or stairmaster with arm movements, two drills for the day, then light sets of the first lift.
 - Workout data lives in Room. Android backup settings may apply. The app has no internet permission. Reference links open in a browser. Export from Settings to share your log as CSV.
 
 ## Build

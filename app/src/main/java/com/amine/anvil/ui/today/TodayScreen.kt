@@ -87,7 +87,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
     var quick by remember(day) { mutableStateOf(false) }
     val short=if(active==null) quick else active.note?.contains("short")==true
     val plan = remember(state,day,short) {
-        state.coach.plan(day, short, state.grip, state.live, active?.note?.contains("intro") ?: state.coach.intro)
+        state.coach.plan(day, short, state.swaps, state.live, active?.note?.contains("intro") ?: state.coach.intro, state.strictPullups)
     }
     val moves = plan.map { it.lift }
     val current = plan.firstNotNullOfOrNull { rx ->
@@ -109,6 +109,8 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
             Text(date.format(DateTimeFormatter.ofPattern("MMM yyyy",Locale.ENGLISH)),fontFamily=Sans,fontSize=14.sp,color=Muted)
         }
         Week(state,onHistory)
+        Text("${state.streak.thisWeek} of $WEEK_GOAL this week" + if(state.streak.weeks>0) "  ·  ${state.streak.weeks}-week streak" else "",
+            Modifier.padding(bottom=12.dp),color=if(state.streak.thisWeek>=WEEK_GOAL) Fire else Muted,fontFamily=Sans,fontSize=13.sp)
         Row(Modifier.fillMaxWidth().padding(bottom=14.dp),verticalAlignment=Alignment.CenterVertically) {
             Text(if(active!=null) "In progress" else "Up next",Modifier.weight(1f),fontFamily=Sans,fontSize=25.sp,
                 fontWeight=FontWeight.Bold,letterSpacing=(-.8).sp)
@@ -129,7 +131,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 Tile(2,if(state.bench==null) "Bench goal" else "Bench · kg",state.bench?.let { "${it.formatKg()} / 100" } ?: "100 kg","",Modifier) { sheet="progress" }
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Tile(1,"Warm-up","5 min","",Modifier) {sheet="warm"}
+                Tile(1,"Warm-up","4 min","",Modifier) {sheet="warm"}
                 Tile(3,"Anatomy","Body map","Drag to rotate",Modifier){body=true}
             }
         }
@@ -228,6 +230,15 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                     Text("Heaviest bench set    ${state.bench?.let { it.formatKg()+" kg" } ?: "—"}")
                     LinearProgressIndicator({((state.bench ?: 0.0)/100).toFloat().coerceIn(0f,1f)},Modifier.fillMaxWidth())
                     Text("Estimated max    ${state.estimate?.let { it.roundToInt().toString()+" kg" } ?: "—"}")
+                    val f = state.forecast
+                    if(f is Forecast.Around) Text("100 kg around ${java.time.Instant.ofEpochMilli(f.date).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMMM yyyy",Locale.ENGLISH))}",
+                        color=Fire,style=MaterialTheme.typography.titleLarge)
+                    Text(when(f) {
+                        is Forecast.Around -> "Your estimated max gains ${"%.1f".format(Locale.US,f.kgPerMonth)} kg a month. The date moves with your training and is no promise."
+                        is Forecast.NeedsData -> "A forecast date needs $FORECAST_SESSIONS bench days over three weeks. You have ${f.sessions}."
+                        Forecast.NoTrend -> "No forecast date right now. Your estimated max is not climbing clearly."
+                        Forecast.Reached -> "Your estimated max is at 100 kg. Try it with a spotter."
+                    },color=Muted)
                     Text("Best bodyweight pull-ups    ${state.pullups ?: "—"}")
                     Text("${state.count} of 20 sessions",style=MaterialTheme.typography.titleLarge)
                     Text("Only completed A, B and C sessions with working sets count. Quick sessions count too.",color=Muted)
@@ -235,7 +246,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 }
                 "warm" -> {
                     Text("Warm up with me",style=MaterialTheme.typography.headlineMedium)
-                    Warmup(day, plan.firstOrNull()?.targets?.firstOrNull()?.kg, true)
+                    Warmup(day, plan.firstOrNull()?.lift, plan.firstOrNull()?.targets?.firstOrNull()?.kg) { sheet="" }
                 }
             }
         }

@@ -59,7 +59,7 @@ fun ProgressCards() {
 }
 
 @Composable
-private fun QuietCard(title: String, line: String, action: String, onClick: () -> Unit) {
+internal fun QuietCard(title: String, line: String, action: String, onClick: () -> Unit) {
     Surface(onClick, shape = MaterialTheme.shapes.extraLarge,
         color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(24.dp, 18.dp), verticalAlignment = Alignment.CenterVertically) {

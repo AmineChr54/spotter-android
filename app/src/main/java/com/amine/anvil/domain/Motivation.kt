@@ -35,7 +35,7 @@ fun SetEntity.short(): String = when {
 /** [number] counts from one. [switch] means you move on to another lift. */
 data class NextSet(val title: String, val target: Target, val number: Int, val each: Boolean, val switch: Boolean) {
     val label get() = "$title  ·  ${target.label(each)}"
-    /** Written for the ear. */
+    /** Written for the ear, and short: Android cuts the alert off after about ten seconds. */
     val spoken: String get() {
         val load = when {
             target.assisted -> "assisted"
@@ -43,7 +43,8 @@ data class NextSet(val title: String, val target: Target, val number: Int, val e
             // The voice is English, so a German decimal comma would be read as a pause.
             else -> "${target.kg.formatKg().replace(',', '.')} kilos" + if (each) " per hand" else ""
         }
-        return (if (switch) "Next, ${title.replace("·", ",")}. " else "") + "Set $number. $load, ${target.reps} reps."
+        return (if (switch) "Next, ${title.replace("·", ",")}. " else "") +
+            (if (switch && number == 1) "" else "Set $number. ") + "$load, ${target.reps} reps."
     }
 }
 

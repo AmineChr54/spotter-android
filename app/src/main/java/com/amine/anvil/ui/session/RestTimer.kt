@@ -52,7 +52,7 @@ data class RestState(
 }
 
 /**
- * Alerts you when rest is up: a long buzz, a notification, a chime and the next
+ * Alerts you when rest is up: a one-second buzz, a notification, a chime and the next
  * set in the headphones, and a bubble over the app you are in.
  *
  * It runs from a system alarm, not from the ViewModel, because Android freezes
@@ -61,7 +61,7 @@ data class RestState(
 object RestAlarm {
 
     private const val NOTIFICATION_ID = 4711
-    private const val BUZZ_MS = 2000L
+    private const val BUZZ_MS = 1000L
     private const val RATE = 44_100
     /** Android gives a background alert about ten seconds. */
     private const val AUDIO_MS = 8_500L

@@ -25,6 +25,7 @@ internal object RestVoice {
         val tts = TextToSpeech(context) { ready.complete(it == TextToSpeech.SUCCESS) }
         try {
             if (!ready.await() || tts.setLanguage(Locale.US) < TextToSpeech.LANG_AVAILABLE) return null
+            tts.setSpeechRate(1.2f)
             val done = CompletableDeferred<Boolean>()
             tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(id: String?) = Unit
@@ -45,7 +46,7 @@ internal object RestVoice {
         val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         val audio = context.getSystemService(AudioManager::class.java)
-        // Turns music down while speaking.
+        // Turns music down while speaking. Android ignores this while another app is open.
         val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
             .setAudioAttributes(sound).build()
         val player = MediaPlayer()

@@ -29,7 +29,7 @@ class MotivationTest {
         val second = nextSet(plan,listOf(set(60.0,5)))!!
         assertEquals("Set 2. 60 kilos, 5 reps.",second.spoken)
         val moved = nextSet(plan,listOf(set(60.0,5),set(60.0,5,n=2)))!!
-        assertEquals("Next, Pull-up. Set 1. bodyweight, 5 reps.",moved.spoken)
+        assertEquals("Next, Pull-up. bodyweight, 5 reps.",moved.spoken)
         val before = java.util.Locale.getDefault()
         try {
             java.util.Locale.setDefault(java.util.Locale.GERMANY)

@@ -8,7 +8,7 @@ Works well, keep: focus mode, the idea of the warm-up, logging reps plus reps le
 
 | Wish | What was built in 2.2 | Phone test |
 | --- | --- | --- |
-| Longer vibration, about 2 seconds | One continuous 2 second buzz at full strength | open |
+| Longer vibration, about 2 seconds | One continuous buzz at full strength. 2 seconds felt too long on the phone, now 1 second | done |
 | Hear it in the headphones | Three rising beeps, headphones only, alarm volume | open |
 | Pull me out of Instagram when the set is due | Beta switch in Settings, off by default. Spotter opens itself when rest ends, but never during a call or while the microphone is in use (talking to Claude). Needs "Display over other apps" once | open |
 | Warm-up as part of the workout, like focus mode, detailed, by day, 4–5 minutes | Guided steps with timer: 3 min incline walk or stairmaster with arm moves, then 2 drills. Light sets of the first lift follow | open |
@@ -63,7 +63,7 @@ Mostly abstracts and search summaries were read, not the full papers.
 ## To check on the phone
 
 - [ ] Bubble chosen, rest ends while Instagram is open: bubble shows, a tap comes back, it leaves after 20 seconds
-- [ ] Voice says the right set in the headphones, music gets quieter, nothing from the phone speaker
+- [ ] Voice says the right set in the headphones, audible over music, nothing from the phone speaker
 - [ ] "Open Spotter" chosen, rest ends while Instagram is open: buzz, chime, Spotter comes to the front
 - [ ] Same during a call and while talking to Claude: buzz and bubble only, app stays
 - [ ] Same with the screen locked: buzz and chime (Spotter waits behind the lock screen)

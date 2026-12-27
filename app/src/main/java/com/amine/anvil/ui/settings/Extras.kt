@@ -20,7 +20,6 @@ fun WidgetPreview() {
     val manager = AppWidgetManager.getInstance(context)
     var live by remember { mutableStateOf(false) }
     var wide by remember { mutableStateOf(true) }
-    Text("Home screen widget",style=MaterialTheme.typography.titleLarge)
     Row(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
         if (wide) FilterChip(live,{ live=!live },{ Text("Live") })
         FilterChip(wide,{ wide=true },{ Text("4 × 2") })
@@ -50,8 +49,6 @@ fun Evidence() {
     val context = LocalContext.current
     val opener = LocalUriHandler.current
     var credits by remember { mutableStateOf(false) }
-    Spacer(Modifier.height(20.dp))
-    Text("Training notes",style=MaterialTheme.typography.titleLarge)
     listOf(
         Triple("Strength & volume","Train regularly. Use heavier loads for strength and build weekly volume gradually. RIR means clean reps left in reserve. The first six sessions are a conservative starting point.","https://pubmed.ncbi.nlm.nih.gov/41843416/"),
         Triple("Warming up","Rehearse the lift at lighter loads. Keep heavier warm-up sets short. The exact ramp in the guide is an example.","https://pubmed.ncbi.nlm.nih.gov/39593476/"),

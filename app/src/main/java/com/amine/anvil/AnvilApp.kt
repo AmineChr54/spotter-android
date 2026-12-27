@@ -9,7 +9,7 @@ import com.amine.anvil.data.Repository
 import com.amine.anvil.data.db.AnvilDatabase
 import com.amine.anvil.data.prefs.SettingsStore
 import com.amine.anvil.data.seed.ExerciseSeeder
-import com.amine.anvil.ui.session.RestBubble
+import com.amine.anvil.ui.session.RestBanner
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,7 +37,7 @@ class AnvilApp : Application() {
         super.onCreate()
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
-                if (activity is MainActivity) { visible = true; RestBubble.hide(this@AnvilApp) }
+                if (activity is MainActivity) { visible = true; RestBanner.hide(this@AnvilApp) }
             }
             override fun onActivityStopped(activity: Activity) { if (activity is MainActivity) visible = false }
             override fun onActivityCreated(activity: Activity, state: Bundle?) = Unit

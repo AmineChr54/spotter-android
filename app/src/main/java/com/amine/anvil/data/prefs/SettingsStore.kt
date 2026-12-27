@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.amine.anvil.domain.CALF
+import com.amine.anvil.domain.Chime
 import com.amine.anvil.domain.Gear
 import com.amine.anvil.domain.PULLDOWN
 import com.amine.anvil.domain.gearDefaults
@@ -17,7 +18,7 @@ import kotlinx.coroutines.flow.map
 private val Context.dataStore by preferencesDataStore(name = "anvil_settings")
 
 /** What Spotter does on screen when rest ends while another app is open. */
-enum class AfterRest(val label: String) { ALERT("Alert only"), BUBBLE("Bubble"), OPEN("Open Spotter (beta)") }
+enum class AfterRest { ALERT, BANNER, OPEN }
 
 class SettingsStore(private val context: Context) {
 
@@ -73,8 +74,14 @@ class SettingsStore(private val context: Context) {
     /** Opening is never the default: it interrupts whatever app is open. */
     val afterRest: Flow<AfterRest> = context.dataStore.data.map { prefs ->
         AfterRest.entries.firstOrNull { it.name == prefs[AFTER_REST] }
-            // Up to 2.2 this was a switch for opening only.
-            ?: if (prefs[OPEN_AFTER_REST] == true) AfterRest.OPEN else AfterRest.BUBBLE
+            // Up to 2.2 this was a switch for opening only. Up to 2.6 the banner was a bubble.
+            ?: if (prefs[AFTER_REST] == null && prefs[OPEN_AFTER_REST] == true) AfterRest.OPEN else AfterRest.BANNER
+    }
+
+    val chime: Flow<Chime> = context.dataStore.data.map { Chime.from(it[CHIME]) }
+
+    suspend fun setChime(value: Chime) {
+        context.dataStore.edit { it[CHIME] = value.name }
     }
 
     suspend fun setHeadphoneChime(value: Boolean) {
@@ -111,6 +118,7 @@ class SettingsStore(private val context: Context) {
         private val SWAPS = stringSetPreferencesKey("swaps")
         private val STRICT_PULLUPS = booleanPreferencesKey("strict_pullups")
         private val HEADPHONE_VOICE = booleanPreferencesKey("headphone_voice")
+        private val CHIME = androidx.datastore.preferences.core.stringPreferencesKey("chime")
         private val AFTER_REST = androidx.datastore.preferences.core.stringPreferencesKey("after_rest")
         private val OPEN_AFTER_REST = booleanPreferencesKey("open_after_rest")
     }

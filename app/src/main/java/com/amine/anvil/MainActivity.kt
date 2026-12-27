@@ -199,28 +199,11 @@ private fun AnvilRoot(widgetRequest: Long) {
 
             composable(Tab.Settings.route) {
                 val vm: SettingsViewModel = viewModel(factory = SettingsViewModel.factory())
-                val rest by vm.restSeconds.collectAsStateWithLifecycle()
-                val auto by vm.autoStartRest.collectAsStateWithLifecycle()
-                val chime by vm.headphoneChime.collectAsStateWithLifecycle()
-                val voice by vm.headphoneVoice.collectAsStateWithLifecycle()
-                val afterRest by vm.afterRest.collectAsStateWithLifecycle()
-                val keepOn by vm.keepScreenOn.collectAsStateWithLifecycle()
                 val context = LocalContext.current
                 val scope = rememberCoroutineScope()
                 TabContent(padding) {
                 SettingsScreen(
-                    restSeconds = rest,
-                    autoStartRest = auto,
-                    keepScreenOn = keepOn,
-                    headphoneChime = chime,
-                    headphoneVoice = voice,
-                    afterRest = afterRest,
-                    onSetRest = { vm.setRest(it) },
-                    onSetAutoStart = { vm.setAutoStart(it) },
-                    onSetKeepScreenOn = { vm.setKeepScreenOn(it) },
-                    onSetHeadphoneChime = { vm.setHeadphoneChime(it) },
-                    onSetHeadphoneVoice = { vm.setHeadphoneVoice(it) },
-                    onSetAfterRest = { vm.setAfterRest(it) },
+                    vm = vm,
                     onExport = {
                         vm.exportCsv { csv ->
                             val share = Intent(Intent.ACTION_SEND).apply {

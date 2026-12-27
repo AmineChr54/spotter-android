@@ -27,15 +27,34 @@ fun BarLoad(total: Double) {
                 if(it==1.25) "1.25" else it.formatKg()
             }+" kg",fontFamily=Sans,fontWeight=FontWeight.Bold,color=Paper)
         }
-        Box(Modifier.width(92.dp).height(54.dp),contentAlignment=Alignment.CenterStart) {
-            Box(Modifier.fillMaxWidth().height(8.dp).background(Muted,RoundedCornerShape(2.dp)))
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
-                Box(Modifier.width(5.dp).height(18.dp).background(Paper))
-                plates.take(7).forEach { size ->
-                    val color=when(size){20.0->Color(0xff84acff);15.0->Color(0xffffc363);10.0->Color(0xff91d6ad);else->Fire}
-                    Box(Modifier.width(if(size>=10)10.dp else 6.dp).height((20+size*1.6).dp)
-                        .background(color,RoundedCornerShape(3.dp)))
-                }
+        PlateStack(plates)
+    }
+}
+
+/** Weight with the plates for one side of the bar next to it. */
+@Composable
+fun BarTarget(label: String, total: Double) {
+    val plates=platesFor(total)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+        Text(label,color=Fire,style=MaterialTheme.typography.titleLarge,modifier=Modifier.weight(1f))
+        if(plates!=null) Column(horizontalAlignment=Alignment.End) {
+            PlateStack(plates)
+            Text(if(plates.isEmpty()) "Empty bar" else plates.joinToString(" + ") { if(it==1.25) "1.25" else it.formatKg() } + " each side",
+                style=MaterialTheme.typography.bodySmall,color=Paper)
+        }
+    }
+}
+
+@Composable
+private fun PlateStack(plates: List<Double>) {
+    Box(Modifier.width(92.dp).height(54.dp),contentAlignment=Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(8.dp).background(Muted,RoundedCornerShape(2.dp)))
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(2.dp)) {
+            Box(Modifier.width(5.dp).height(18.dp).background(Paper))
+            plates.take(7).forEach { size ->
+                val color=when(size){20.0->Color(0xff84acff);15.0->Color(0xffffc363);10.0->Color(0xff91d6ad);else->Fire}
+                Box(Modifier.width(if(size>=10)10.dp else 6.dp).height((20+size*1.6).dp)
+                    .background(color,RoundedCornerShape(3.dp)))
             }
         }
     }

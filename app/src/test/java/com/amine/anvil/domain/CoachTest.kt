@@ -45,6 +45,24 @@ class CoachTest {
         assertEquals(7,paused.targets.first().reps)
     }
 
+    @Test fun pausedBenchFollowsTheHeavyDay() {
+        fun paused(coach: Coach) = coach.plan(DayType.C,false).first().targets.first()
+        val heavy = List(2) { row(1,80.0,5,2) }
+        val weakLegs = List(2) { row(1,60.0,10,2,LEG_PRESS) }
+        // 80 x 5 with 2 left is a max of about 99, so 6 paused reps with 3 left are 70. Weak legs change nothing.
+        assertEquals(70.0,paused(Coach(listOf(session(1,"A")),heavy+weakLegs,now)).kg,0.0)
+        val both = listOf(session(1,"A"),session(3,"C"))
+        // An old light paused day catches up, unless it was rated hard.
+        assertEquals(70.0,paused(Coach(both,heavy+List(2) { row(3,45.0,8,4) },now)).kg,0.0)
+        assertEquals(70.0,paused(Coach(both,heavy+List(2) { row(3,45.0,8,null) },now)).kg,0.0)
+        assertEquals(45.0,paused(Coach(both,heavy+List(2) { row(3,45.0,7,2) },now)).kg,0.0)
+    }
+    @Test fun pressesJudgePresses() {
+        fun incline(vararg sets: SetEntity) = incline(Coach(listOf(session(1,"C")),sets.toList(),now)).first().kg
+        val bench = row(1,80.0,5,2)
+        assertEquals(incline(bench),incline(bench,row(1,40.0,10,2,HACK)),0.0)
+    }
+
     @Test fun overridesDriveBothLighterSets() {
         val coach = Coach(history,work,now)
         val targets = coach.plan(DayType.A,true,current=listOf(row(7,70.0,4))).first().targets

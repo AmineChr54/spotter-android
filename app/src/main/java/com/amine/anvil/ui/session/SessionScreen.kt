@@ -405,7 +405,8 @@ private fun ExerciseBlock(
             entry.next?.let { target ->
                 Surface(shape=MaterialTheme.shapes.medium,color=Ink,modifier=Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-                        Text(target.label(entry.exercise.perHand),color=Fire,style=MaterialTheme.typography.titleLarge)
+                        if (isBarbell(entry.exercise.id)) BarTarget(target.label(), target.kg)
+                        else Text(target.label(entry.exercise.perHand),color=Fire,style=MaterialTheme.typography.titleLarge)
                         Text((if (target.role == "Work") "" else "${target.role}   ·   ") + if (target.role == "Last set") "Go on until only 0–1 reps are left" else "Stop ${target.rir} reps before failure",style=MaterialTheme.typography.labelLarge)
                         beat?.let { Text("To beat   ${it.short()}",style=MaterialTheme.typography.labelLarge) }
                         if (target.why.isNotEmpty()) Text(target.why,color=Muted,style=MaterialTheme.typography.bodySmall)

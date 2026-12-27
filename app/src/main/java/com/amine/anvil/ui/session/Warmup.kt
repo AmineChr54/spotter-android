@@ -33,9 +33,9 @@ private fun lightSets(day: DayType, lift: Lift?, previous: Double?): List<LightS
     fun dumbbells(fraction: Double) = ((previous ?: 14.0) * fraction / 2.0).roundToInt().coerceAtLeast(1)*2
     return when {
         first == BENCH && load >= 35 -> listOf(
-            LightSet("20 kg × 10","Empty bar.",45,20.0),
+            LightSet("20 kg × 10","Empty bar. You work up to ${load.formatKg()} kg.",45,20.0),
             LightSet("${kg(.67).formatKg()} kg × 5","Fast and clean.",60,kg(.67)),
-            LightSet("${kg(.83).formatKg()} kg × 2","Use a spotter or safeties.",90,kg(.83)),
+            LightSet("${kg(.83).formatKg()} kg × 2","Last light set. Then ${load.formatKg()} kg. Use a spotter or safeties.",90,kg(.83)),
         )
         first != null && variant(first)?.perHand == true -> listOf(
             LightSet("${dumbbells(.3)} kg each × 8","Very light.",45),

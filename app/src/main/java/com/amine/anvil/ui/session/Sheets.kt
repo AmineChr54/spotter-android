@@ -115,7 +115,7 @@ fun SetInputSheet(
                         { Text(if (jump < 0) "− 10 kg" else "+ 10 kg") })
                 }
             }
-            if (draft.exerciseId == com.amine.anvil.domain.BENCH) BarLoad(draft.weightKg)
+            if (com.amine.anvil.domain.isBarbell(draft.exerciseId)) BarLoad(draft.weightKg)
             if (com.amine.anvil.domain.platesOnBothSides(draft.exerciseId)) Text(
                 "With plates, count both sides: ${(draft.weightKg / 2).formatKg()} kg on each.",
                 Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

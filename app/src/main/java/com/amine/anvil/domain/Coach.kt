@@ -43,6 +43,16 @@ fun startingLoad(id: String): Double? = variant(id)?.let {
 private val barbells = setOf(BENCH, HINGE, "Barbell_Squat", "Barbell_Incline_Bench_Press_-_Medium_Grip",
     "Seated_Barbell_Military_Press", "Bent_Over_Barbell_Row")
 
+/** Loaded with plates on a 20 kg bar. */
+fun isBarbell(id: String) = id in barbells
+
+/** Free-weight presses say a lot about each other, much more than a leg press or a curl does. */
+private val presses = setOf(BENCH, "Dumbbell_Bench_Press", "Incline_Dumbbell_Press", "Barbell_Incline_Bench_Press_-_Medium_Grip",
+    "Dumbbell_Shoulder_Press", "Seated_Barbell_Military_Press")
+
+/** A paused bench is about 5% lighter. */
+private const val PAUSED = .95
+
 /**
  * The set shows room for more than the whole rep range plus the planned reserve.
  * Unrated or "4+ left", it also counts when the load is under half of what this lifter
@@ -104,17 +114,25 @@ class Coach(
     /**
      * How strong this lifter is compared with the average, from every lift with a rated set.
      * Each lift pulls the starting assumption a bit further towards the real number.
+     * A free-weight press is judged by the other presses alone, once there is one.
      */
-    private fun strength(current: List<SetEntity>): Double {
+    private fun strength(current: List<SetEntity>, id: String): Double {
         val known = (byWorkout.filterKeys { id -> completed.any { it.id == id } }.values.flatten() + current)
             .filter { !it.isWarmup && !it.assisted && it.weightKg > 0 && it.rir != null && it.rir <= 3 && it.reps + it.rir <= 20 }
             .groupBy { it.exerciseId }
+            .let { all -> if (id in presses) all.filterKeys { it in presses }.ifEmpty { all } else all }
             .mapNotNull { (id, sets) ->
                 val average = variant(id)?.averageKg?.takeIf { it > 0 } ?: return@mapNotNull null
                 sets.maxOf { it.weightKg * (1 + (it.reps + it.rir!!) / 30.0) } / average
             }
         return ((UNKNOWN_LIFTER + known.sum()) / (known.size + 1)).coerceIn(.4, 1.3)
     }
+
+    /** Best estimated bench max of the last six weeks, whichever day it was on. Unrated sets count as all out. */
+    private val benchMax = completed.filter { (now - it.startedAt) / DAY_MS < 42 }
+        .flatMap { byWorkout.getValue(it.id) }
+        .filter { it.exerciseId == BENCH && it.weightKg > 0 && it.reps > 0 && it.reps + (it.rir ?: 0) <= 15 }
+        .maxOfOrNull { it.weightKg * (1 + (it.reps + (it.rir ?: 0)) / 30.0) }
 
     fun plan(day: DayType, short: Boolean, swaps: Map<String, String> = emptyMap(),
              current: List<SetEntity> = emptyList(), foundation: Boolean = intro,
@@ -127,7 +145,6 @@ class Coach(
             val pick = swaps[lift.slot] ?: lift.slot
             lift.slot to (if (done.isEmpty() || pick in done) pick else done.first())
         }
-        val strength = strength(current)
         return day.lifts(short, foundation, picks).map { base ->
             val past = visits(base.id,day)
             val last = past.firstOrNull()
@@ -162,7 +179,11 @@ class Coach(
                 return minOf(kg-step,round(kg*factor/step)*step).coerceAtLeast(floorKg)
             }
             val reserve = if (foundation || reset || stale) 3 else 2
-            val guess = guess(lift, day, strength, step, floorKg)
+            // Heavy and paused bench have their own logs, but one says what the other can do.
+            val own = if (lift.id == BENCH && benchMax != null)
+                (floor(benchMax * (if (day == DayType.C) PAUSED else 1.0) / (1 + (lift.low + reserve) / 30.0) / step) * step).coerceAtLeast(floorKg)
+            else null
+            val guess = own ?: guess(lift, day, strength(current, lift.id), step, floorKg)
             val small = lift.isSmall
             val miss = last?.strained(min,small) == true
             // Started too heavy last time and found the right load later in the session: start there.
@@ -185,6 +206,9 @@ class Coach(
                 (baseWeight == 0.0 || step <= baseWeight * .101 || repeat)
             val easy = if (top || reset || stale || miss) null else rows.filter { !it.assisted }.maxByOrNull { it.weightKg }
             val jump = easy != null && (easy.tooEasy(lift.low,lift.high,reserve,guess) || first?.tooEasy(lift.low,lift.high,reserve,guess) == true && easy.weightKg > baseWeight)
+            // A set rated hard is believed. Otherwise the lift may not trail behind the other bench day.
+            val behind = own != null && first != null && !top && !stale && !reset && !miss &&
+                (first.rir == null || first.rir >= 3) && first.weightKg < own
             val assisted = body && !strictPullups && when {
                 first == null -> true
                 first.assisted -> !increase
@@ -193,6 +217,7 @@ class Coach(
             }
             val weight = when {
                 assisted || first?.assisted == true -> 0.0
+                behind -> own!!
                 jump -> if (easy.tooEasy(lift.low,lift.high,reserve,guess)) easy.heavier(lift.low,reserve,step,guess) else easy.weightKg
                 stale || reset -> lower(baseWeight,.9)
                 settled != null && !reset -> baseWeight
@@ -205,6 +230,7 @@ class Coach(
                 reset -> "Two hard sessions. Lighter today."
                 first == null && body && strictPullups -> "Strict reps."
                 first == null && body -> "Use support."
+                first == null && own != null || behind -> "From your best recent bench."
                 first == null -> "Estimate. Adapts after this set."
                 miss -> "Too heavy last time."
                 jump -> "Too easy last time."
@@ -246,7 +272,7 @@ class Coach(
                     // Same load again: keep the reps you just showed instead of starting over.
                     !back && prior != null && prior.weightKg == nextKg && prior.assisted == support && (prior.rir ?: 0) >= reserve ->
                         (prior.reps + prior.rir!! - reserve).coerceIn(low,high)
-                    increase || jump || old == null -> low
+                    increase || jump || behind || old == null -> low
                     back && !wasTop -> low
                     old.weightKg != nextKg || old.assisted != support -> low
                     push -> (old.reps + 1).coerceIn(low,high)

@@ -33,7 +33,7 @@ private val variants: Map<String, List<Variant>> = listOf(
     listOf(Variant("Dumbbell_Shoulder_Press", "Dumbbells", 30.0, true), Variant("Machine_Shoulder_Military_Press", "Machine", 73.0),
         Variant("Seated_Barbell_Military_Press", "Barbell", 72.0), Variant("Smith_Machine_Overhead_Shoulder_Press", "Smith", 70.0)),
     listOf(Variant(HINGE, "Barbell", 122.0), Variant("Stiff-Legged_Dumbbell_Deadlift", "Dumbbells", 42.0, true),
-        Variant("Smith_Machine_Stiff-Legged_Deadlift", "Smith", 110.0)),
+        Variant("Smith_Machine_Stiff-Legged_Deadlift", "Smith", 110.0), Variant("Leverage_Deadlift", "Machine", 110.0)),
     listOf(Variant("Dumbbell_Incline_Row", "Dumbbells", 35.0, true), Variant("Leverage_Iso_Row", "Machine", 100.0),
         Variant("Seated_Cable_Rows", "Cable", 84.0), Variant("One-Arm_Dumbbell_Row", "One arm", 42.0, true),
         Variant("Bent_Over_Barbell_Row", "Barbell", 87.0)),
@@ -70,7 +70,7 @@ val picks = mapOf(
 private val families = mapOf(
     BENCH to "Bench press", "Incline_Dumbbell_Press" to "Incline press", "Leverage_Incline_Chest_Press" to "Incline press",
     "Cable_Seated_Lateral_Raise" to "Lateral raise", "Triceps_Pushdown_-_Rope_Attachment" to "Triceps",
-    "Incline_Dumbbell_Curl" to "Curl", "Dumbbell_Shoulder_Press" to "Shoulder press", HINGE to "Stiff-leg deadlift",
+    "Incline_Dumbbell_Curl" to "Curl", "Dumbbell_Shoulder_Press" to "Shoulder press", HINGE to "Romanian deadlift",
     "Dumbbell_Incline_Row" to "Row", PULLDOWN to "Lat pulldown", CURL to "Leg curl", "Reverse_Machine_Flyes" to "Rear delts",
     "Hammer_Curls" to "Hammer curl", "Cable_Rope_Overhead_Triceps_Extension" to "Triceps extension",
     LEG_EXTENSION to "Leg extension", "Preacher_Curl" to "Preacher curl", CALF to "Calf raise",

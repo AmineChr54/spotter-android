@@ -38,12 +38,12 @@ private fun row(vararg hz: Double, step: Double, length: Double) = hz.mapIndexed
 
 /** What you can hear in the headphones when rest ends. Made in code, so there are no sound files. */
 enum class Chime(val label: String, val feel: String, private val voice: Voice, private val notes: List<Note>) {
-    RISE("Rise", "Three clear beeps going up", beep, row(660.0, 880.0, 1175.0, step = .35, length = .25)),
+    WHISTLE("Whistle", "Coach wants you back", whistle, listOf(Note(2350.0, 0.0, .18), Note(2350.0, .28, .65))),
     SUNRISE("Sunrise", "Soft and slow", soft, row(392.0, 493.9, 587.3, 784.0, step = .26, length = 1.1)),
     BOXING("Boxing bell", "Round starts, three hits", bell, row(932.3, 932.3, 932.3, step = .3, length = 1.3)),
-    WHISTLE("Whistle", "Coach wants you back", whistle, listOf(Note(2350.0, 0.0, .18), Note(2350.0, .28, .65))),
     WATCH("Gym watch", "Fast double beeps", square, List(4) { Note(2093.0, it / 2 * .5 + it % 2 * .13, .08) }),
     GONG("Gong", "One big hit", gong, listOf(Note(146.8, 0.0, 2.4))),
+    RISE("Rise", "Three clear beeps going up", beep, row(660.0, 880.0, 1175.0, step = .35, length = .25)),
     MARIMBA("Marimba", "Warm and friendly", mallet, row(523.3, 659.3, 784.0, 1046.5, step = .14, length = .8)),
     GLASS("Glass", "Light and quiet", bell, row(1318.5, 1760.0, 2217.5, step = .22, length = 1.2)),
     DOORBELL("Doorbell", "Ding, dong", bell, row(784.0, 622.3, step = .5, length = 1.3)),
@@ -75,6 +75,6 @@ enum class Chime(val label: String, val feel: String, private val voice: Voice, 
     companion object {
         /** Bluetooth start plus sound. The spoken set has to fit behind it. */
         const val MAX_SECONDS = 2.8
-        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: RISE
+        fun from(name: String?) = entries.firstOrNull { it.name == name } ?: WHISTLE
     }
 }

@@ -71,7 +71,7 @@ class CoachTest {
         fun volume(n: Int) = plan(listOf(1L,4L).flatMap { day ->
             List(n) { row(day,40.0,10,2,LEG_PRESS) }
         }).first { it.lift.id == LEG_PRESS }.targets.size
-        assertEquals(listOf(2,3,4),(1..3).map { volume(it) })
+        assertEquals(listOf(2,3,3),(1..3).map { volume(it) })
     }
 
     private val incline = "Incline_Dumbbell_Press"

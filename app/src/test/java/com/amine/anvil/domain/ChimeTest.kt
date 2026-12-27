@@ -15,7 +15,7 @@ class ChimeTest {
 
     @Test fun `an unknown saved name falls back to the first chime`() {
         assertEquals(Chime.GONG, Chime.from("GONG"))
-        assertEquals(Chime.RISE, Chime.from(null))
-        assertEquals(Chime.RISE, Chime.from("REMOVED"))
+        assertEquals(Chime.WHISTLE, Chime.from(null))
+        assertEquals(Chime.WHISTLE, Chime.from("REMOVED"))
     }
 }

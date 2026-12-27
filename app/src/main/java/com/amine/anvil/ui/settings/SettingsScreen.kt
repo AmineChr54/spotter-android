@@ -74,7 +74,7 @@ class SettingsViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, AfterRest.BANNER)
 
     val chime: StateFlow<Chime> = settings.chime
-        .stateIn(viewModelScope, SharingStarted.Eagerly, Chime.RISE)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Chime.WHISTLE)
 
     private var playing: Job? = null
     /** Picks a sound and plays it, in the headphones if there are any. */

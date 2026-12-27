@@ -28,7 +28,10 @@ class ExerciseSeeder(
      * launch is not -- so failures are logged and swallowed.
      */
     suspend fun seedIfNeeded() = withContext(Dispatchers.IO) {
-        if (dao.count() > 0) return@withContext
+        if (dao.count() > 0) {
+            runCatching { dao.fixDeadliftMachine() }.onFailure { Log.e(TAG, "Could not update the deadlift machine", it) }
+            return@withContext
+        }
         runCatching {
             val raw = context.assets.open(ASSET).bufferedReader().use { it.readText() }
             val seeds = json.decodeFromString<List<SeedExercise>>(raw)

@@ -65,6 +65,7 @@ private val shownAs = mapOf(
     "One_Arm_Lat_Pulldown" to "Shown with both arms. Do one side at a time.",
     "Cable_Rear_Delt_Fly" to "Shown with dumbbells. Same arm path on the cable.",
     "Cable_Preacher_Curl" to "Shown with a barbell. Same arm path on the cable.",
+    "Leverage_Deadlift" to "Shown with a free bar. Same movement, the machine guides it.",
     "Single-Leg_Leg_Extension" to "Shown with both legs. Do one side at a time.",
     "Seated_Barbell_Military_Press" to "Shown standing. You sit.",
 )

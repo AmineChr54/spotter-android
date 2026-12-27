@@ -6,15 +6,15 @@ A local Android lifting log for nights when you want to get through a workout wi
 
 ## Training
 
-Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Pick **Quick** for the first three exercises and see one movement at a time in **Focus mode**, or tap **Show all** for the full list. Tap a looping movement clip for a larger one, cues and an interactive muscle view. **Video** plays a YouTube Short of the exercise in the app. The guide also names the grip, common mistakes and what to match when your machine looks different. **Skip** drops a lift for today and **Do it later** moves it to the end, for example when the machine is taken.
+Tap the dumbbell or Start to begin the suggested workout. Use **Change workout** to preview the exact sets or select a different day. Every workout is planned to take about an hour, warm-up included, and the home screen shows the estimate. Pick **Quick** for the first three exercises and see one movement at a time in **Focus mode**, or tap **Show all** for the full list. Tap a looping movement clip for a larger one, cues and an interactive muscle view. **Video** plays a YouTube Short of the exercise in the app. The guide also names the grip, common mistakes and what to match when your machine looks different. **Skip** drops a lift for today and **Do it later** moves it to the end, for example when the machine is taken.
 
 | Day | Main lifts | Full session after ramp-up |
 | --- | --- | --- |
-| A · Chest + Legs | Bench press, pull-up, leg press | Up to 18 sets |
-| B · Shoulders + Back | Shoulder press, Romanian deadlift, chest-supported row | Up to 18 sets |
-| C · Chest + Arms | Paused bench, pull-up, hack squat | Up to 19 sets |
+| A · Chest + Legs | Bench press, pull-up, leg press | Up to 17 sets, 55–65 min |
+| B · Shoulders + Back | Shoulder press, Romanian deadlift, chest-supported row | Up to 18 sets, 55–65 min |
+| C · Chest + Arms | Paused bench, pull-up, hack squat | Up to 17 sets, 55–65 min |
 
-The first six sessions use two working sets per lift. Finishing a workout with at least one working set advances the rotation. Freestyle workouts and warm-ups alone leave it unchanged. The 20-session challenge has no deadline.
+The first six sessions use at most two working sets per lift. Finishing a workout with at least one working set advances the rotation. Freestyle workouts and warm-ups alone leave it unchanged. The 20-session challenge has no deadline.
 
 The next day follows the last completed programmed workout, including Quick sessions. A leads to B, B to C, and C to A, irrespective of the calendar. A resumed workout keeps its original start time.
 
@@ -53,6 +53,10 @@ Use Android Studio, a JDK 21 Gradle runtime and Android SDK 36. Minimum device v
 
 The debug variant uses a separate .preview application ID. The release variant preserves the original application ID and version 1 database schema for existing installations. It uses the local debug certificate for personal sideloading. Configure a dedicated release signing key for distribution. Android updates require the original certificate. Uninstalling erases the app data.
 
+## Contribute
+
+Friends and strangers welcome. [CONTRIBUTING.md](CONTRIBUTING.md) shows where things are and how to send a change. Every pull request is built and tested automatically.
+
 ## Evidence and limits
 
 The rotation, exercise selection, example loads and ramp-up timing are adjustable programming choices. They have not been tested together as a clinical protocol.
@@ -61,9 +65,11 @@ The rotation, exercise selection, example loads and ramp-up timing are adjustabl
 - [Warm-up load and subsequent training performance](https://pubmed.ncbi.nlm.nih.gov/39593476/)
 - [Lat pulldown grip width](https://pubmed.ncbi.nlm.nih.gov/24662157/) and [limits of surface EMG for predicting growth](https://pubmed.ncbi.nlm.nih.gov/35006527/)
 
-## Credits
+## License and credits
+
+The code is under the [MIT license](LICENSE). Bundled material keeps its own license, listed here. The anatomy model is CC BY-SA 4.0, so changed versions of it must stay under that license.
 
 - Exercise library from [free-exercise-db](https://github.com/yuhonas/free-exercise-db). The upstream photos are excluded.
-- Movement clips made from the start and finish images of [Open Exercise Illustrations](https://github.com/hitmanrepo/open-exercise-illustrations), CC0, with `tools/make-loops.py`. The frames in between are computed. Every programmed lift and variation has one. Some equipment variants share a clip. Other library movements have instructions and a target region where available.
+- Movement clips made from the start and finish images of [Open Exercise Illustrations](https://github.com/hitmanrepo/open-exercise-illustrations), CC0, with `tools/make-loops.py`. The frames in between are computed with [RIFE](https://github.com/nihui/rife-ncnn-vulkan). Moves with large arm or leg swings switch between the original images instead. Every programmed lift and variation has one. Some equipment variants share a clip. Other library movements have instructions and a target region where available.
 - [Écorché](https://github.com/Charleeh/ecorche) by Charleeh, based on BodyParts3D © The Database Center for Life Science and Z-Anatomy by Gauthier Kervyn. Mesh adaptation, rendered anatomy bust and model views are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See [full attribution and changes](app/src/main/assets/anatomy.md).
 - DM Sans is bundled under the [SIL Open Font License](app/src/main/assets/DM-OFL.txt).

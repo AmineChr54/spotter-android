@@ -48,6 +48,10 @@ interface ExerciseDao {
     @Upsert
     suspend fun upsert(exercise: ExerciseEntity)
 
+    /** The plan uses the deadlift machine for the Romanian deadlift. Older installs have it as a thigh lift. */
+    @Query("UPDATE exercises SET primaryMuscle = 'hamstrings' WHERE id = 'Leverage_Deadlift' AND primaryMuscle = 'quadriceps'")
+    suspend fun fixDeadliftMachine()
+
     @Query("UPDATE exercises SET isFavorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean)
 

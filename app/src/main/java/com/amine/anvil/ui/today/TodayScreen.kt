@@ -127,7 +127,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Tile(0,if(active==null)"Workout ${day.name}" else "Resume",if(day in DayType.rotation) day.blurb else day.label,
-                    if(active!=null) gymTime(active.startedAt,now) else "${moves.size} lifts · ${moves.sumOf{it.sets}} sets",Modifier){
+                    if(active!=null) gymTime(active.startedAt,now) else "${moves.sumOf{it.sets}} sets · ~${sessionMinutes(moves,day.warmup(cardio).sumOf { it.seconds })} min",Modifier){
                     if(active!=null) onResume(active.id) else onPick(day,short)
                 }
                 Tile(2,if(state.bench==null) "Bench goal" else "Bench · kg",state.bench?.let { "${it.formatKg()} / 100" } ?: "100 kg","",Modifier) { sheet="progress" }

@@ -89,32 +89,25 @@ private fun PinnedRecordCard(lift: PinnedLift, onClick: () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(24.dp)) {
+        Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.Star,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.width(18.dp),
-                )
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = lift.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                com.amine.anvil.ui.common.Thumb(lift.exerciseId)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = lift.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (pr == null) Text(
+                        text = "Not logged yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
-            if (pr == null) {
-                // No record yet, so the card stays a slim prompt rather than
-                // reserving hero space for a number that is not there.
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Not logged yet",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
+            if (pr != null) {
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(
@@ -154,6 +147,8 @@ private fun CompactRecordRow(pr: PrRow, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            com.amine.anvil.ui.common.Thumb(pr.exerciseId, size = 44.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = pr.name,

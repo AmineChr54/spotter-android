@@ -297,10 +297,8 @@ private fun ExerciseRow(exercise: ExerciseEntity, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            com.amine.anvil.ui.common.pictures()[exercise.id]?.let {
-                com.amine.anvil.ui.common.Movement(it, Modifier.size(64.dp).clip(MaterialTheme.shapes.small))
-                Spacer(Modifier.width(12.dp))
-            }
+            com.amine.anvil.ui.common.Thumb(exercise.id, size = 60.dp)
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     text = exercise.name,

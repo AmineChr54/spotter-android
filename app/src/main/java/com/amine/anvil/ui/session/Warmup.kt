@@ -23,8 +23,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** A light set of the first lift. [bar] is the total barbell load, if there is one. */
-private data class LightSet(val title: String, val cue: String, val bar: Double? = null)
+/** A light set of the first lift with the [rest] after it. [bar] is the total barbell load, if there is one. */
+private data class LightSet(val title: String, val cue: String, val rest: Int, val bar: Double? = null)
 
 private fun lightSets(day: DayType, lift: Lift?, previous: Double?): List<LightSet> {
     val first = lift?.id
@@ -33,17 +33,17 @@ private fun lightSets(day: DayType, lift: Lift?, previous: Double?): List<LightS
     fun dumbbells(fraction: Double) = ((previous ?: 14.0) * fraction / 2.0).roundToInt().coerceAtLeast(1)*2
     return when {
         first == BENCH && load >= 35 -> listOf(
-            LightSet("20 kg × 10","Empty bar. Rest 45 s.",20.0),
-            LightSet("${kg(.67).formatKg()} kg × 5","Rest 60 s.",kg(.67)),
-            LightSet("${kg(.83).formatKg()} kg × 2","Use a spotter or safeties. Rest 1–2 min.",kg(.83)),
+            LightSet("20 kg × 10","Empty bar.",45,20.0),
+            LightSet("${kg(.67).formatKg()} kg × 5","Fast and clean.",60,kg(.67)),
+            LightSet("${kg(.83).formatKg()} kg × 2","Use a spotter or safeties.",90,kg(.83)),
         )
         first != null && variant(first)?.perHand == true -> listOf(
-            LightSet("${dumbbells(.3)} kg each × 8","Very light. Rest 45 s."),
-            LightSet("${dumbbells(.5)} kg each × 5","Rest 60 s."),
-            LightSet("${dumbbells(.75)} kg each × 2","Rest 1–2 min."),
+            LightSet("${dumbbells(.3)} kg each × 8","Very light.",45),
+            LightSet("${dumbbells(.5)} kg each × 5","Easy.",60),
+            LightSet("${dumbbells(.75)} kg each × 2","Almost your working weight.",90),
         )
-        else -> listOf(LightSet("8 easy reps","Very light."),
-            LightSet("3 smooth reps","A bit heavier. Rest 1–2 min."))
+        else -> listOf(LightSet("8 easy reps","Very light.",45),
+            LightSet("3 smooth reps","A bit heavier.",90))
     }
 }
 
@@ -68,6 +68,20 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
 
     // Another start has another length. Once it has been started, the choice is gone.
     LaunchedEffect(cardio) { if (index == 0 && !begun) leftMs = steps[0].seconds * 1000L }
+
+    // Rest between the light sets. The next set is already on screen, so the plates can go on.
+    var restUntil by rememberSaveable(day) { mutableLongStateOf(0L) }
+    var restMs by rememberSaveable(day) { mutableLongStateOf(0L) }
+    LaunchedEffect(restUntil) {
+        if (restUntil == 0L) return@LaunchedEffect
+        while (true) {
+            restMs = (restUntil - System.currentTimeMillis()).coerceAtLeast(0)
+            if (restMs == 0L) break
+            delay(200)
+        }
+        RestAlarm.buzz(context, 600)
+        restUntil = 0L
+    }
 
     fun open(i: Int, running: Boolean, from: Long = System.currentTimeMillis()) {
         index = i
@@ -126,13 +140,30 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
                 }
                 TextButton({ open(index + 1, endsAt != 0L) },
                     Modifier.fillMaxWidth()) { Text("Next step") }
-            } else if (set != null) {
+            } else if (set != null || restUntil != 0L) {
+                lift?.let { first -> pictures()[first.id]?.let { slug ->
+                    Movement(slug,Modifier.fillMaxWidth().height(180.dp).clip(MaterialTheme.shapes.medium))
+                } }
+                if (restUntil != 0L) {
+                    Text("Rest",color=Muted,modifier=Modifier.align(Alignment.CenterHorizontally))
+                    Text(formatClock(ceil(restMs / 1000.0).toInt()),style=MaterialTheme.typography.displayLarge,color=Fire,
+                        modifier=Modifier.align(Alignment.CenterHorizontally))
+                    Text(if (set == null) "Next    Your first working set" else "Next    ${set.title}",style=MaterialTheme.typography.titleMedium)
+                    set?.bar?.let { BarLoad(it) }
+                    Button({ restUntil = 0L; if (set == null) onDone() },Modifier.fillMaxWidth().height(54.dp)) {
+                        Text(if (set == null) "Start working sets" else "I'm ready")
+                    }
+                } else if (set != null) {
                 Text(set.title,style=MaterialTheme.typography.headlineSmall)
                 Text(set.cue,style=MaterialTheme.typography.bodyLarge)
                 set.bar?.let { BarLoad(it) }
-                Button({ if (index + 1 == total) onDone() else index++ },Modifier.fillMaxWidth().height(54.dp)) {
-                    Text(if (index + 1 == total) "Start working sets" else "Done")
+                Button({ restMs = set.rest * 1000L; restUntil = System.currentTimeMillis() + restMs; index++ },Modifier.fillMaxWidth().height(54.dp)) {
+                    Text("Done")
                 }
+                }
+            } else {
+                Text("Warm. Let's go.",style=MaterialTheme.typography.headlineSmall)
+                Button(onDone,Modifier.fillMaxWidth().height(54.dp)) { Text("Start working sets") }
             }
         }
     }

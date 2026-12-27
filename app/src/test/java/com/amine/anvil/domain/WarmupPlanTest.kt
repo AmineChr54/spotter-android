@@ -13,6 +13,20 @@ class WarmupPlanTest {
             assertEquals(DayType.A.warmup().drop(1), DayType.A.warmup(start).drop(1))
         }
     }
+    @Test fun everyPictureExists() {
+        val assets = java.io.File("src/main/assets")
+        fun table(name: String) = assets.resolve(name).readLines().filter { it.isNotBlank() }.associate { it.substringBefore(" ") to it.substringAfter(" ") }
+        val moves = table("moves.txt")
+        val similar = table("similar.txt")
+        for ((id, slug) in moves + similar) assertTrue("$id $slug", assets.resolve("moves/$slug.webp").isFile)
+        assertTrue((moves.keys intersect similar.keys).isEmpty())
+        val steps = DayType.rotation.flatMap { day -> Cardio.entries.flatMap { day.warmup(it) } }.map { it.pic }
+        val drills = listOf("skill_hang", "skill_scap", "skill_transition", "cardio_bike", "cardio_rower", "cardio_elliptical")
+        for (id in steps + drills) assertTrue(id, id in moves)
+        // Only a few strongman odds and ends may go without.
+        val library = Regex("\"id\":\"([^\"]+)\"").findAll(assets.resolve("exercises.json").readText()).map { it.groupValues[1] }.toList()
+        assertTrue(library.count { it !in moves && it !in similar } <= 10)
+    }
     @Test fun rotationDaysDiffer() {
         assertEquals(3, DayType.rotation.map { it.warmup() }.distinct().size)
     }

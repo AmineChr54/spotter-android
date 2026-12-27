@@ -20,8 +20,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
@@ -31,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -98,12 +97,13 @@ fun LibraryScreen(
     var creating by remember { mutableStateOf(false) }
 
     val pictures = com.amine.anvil.ui.common.pictures()
-    var illustrated by remember { mutableStateOf(true) }
-    val visible = remember(query, dayFilter, exercises, illustrated) {
+    val near = com.amine.anvil.ui.common.similarPictures()
+    val visible = remember(query, dayFilter, exercises) {
         exercises.asSequence()
-            .filter { !illustrated || query.isNotBlank() || it.id in pictures || it.isCustom }
             .filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
             .filter { dayFilter == null || it.dayTypes.split(",").contains(dayFilter!!.name) }
+            // Your own and the planned ones first, the exotic ones last.
+            .sortedBy { if (it.isCustom || it.isPinned) 0 else if (com.amine.anvil.domain.variant(it.id) != null) 1 else if (it.isHidden) 4 else if (it.id in pictures && it.id !in near) 2 else 3 }
             .toList()
     }
 
@@ -142,7 +142,6 @@ fun LibraryScreen(
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (query.isBlank()) FilterChip(illustrated,{ illustrated = !illustrated },{Text("With GIF")})
                 DayType.freestyle.forEach { day ->
                     FilterChip(
                         selected = dayFilter == day,
@@ -207,8 +206,8 @@ private fun LibraryRow(
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (!expanded) com.amine.anvil.ui.common.pictures()[exercise.id]?.let {
-                    com.amine.anvil.ui.common.Movement(it, Modifier.size(56.dp).clip(MaterialTheme.shapes.small))
+                if (!expanded) {
+                    com.amine.anvil.ui.common.Thumb(exercise.id, size = 56.dp)
                     Spacer(Modifier.width(12.dp))
                 }
                 Column(Modifier.weight(1f)) {
@@ -234,15 +233,6 @@ private fun LibraryRow(
                         contentDescription = "Pin to PR screen",
                         tint = if (exercise.isPinned) MaterialTheme.colorScheme.primary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                IconButton(onClick = onToggleHidden) {
-                    Icon(
-                        imageVector = if (exercise.isHidden) Icons.Default.VisibilityOff
-                        else Icons.Default.Visibility,
-                        contentDescription = "Show or hide",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
                 }
@@ -274,7 +264,7 @@ private fun LibraryRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Spacer(Modifier.width(4.dp))
+                TextButton(onToggleHidden) { Text(if (exercise.isHidden) "Show in the picker again" else "Hide from the picker") }
             }
         }
     }

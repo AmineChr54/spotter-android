@@ -209,9 +209,12 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                     if(moves.isNotEmpty()) {
                         Text(state.coach.stage,color=Fire,fontWeight=FontWeight.Bold)
                         plan.forEach { rx ->
-                            Column {
-                                Text(rx.lift.title,fontWeight=FontWeight.SemiBold)
-                                Text(rx.summary,color=Fire,style=MaterialTheme.typography.bodyMedium)
+                            Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                                Thumb(rx.lift.id)
+                                Column(Modifier.weight(1f)) {
+                                    Text(rx.lift.title,fontWeight=FontWeight.SemiBold)
+                                    Text(rx.summary,color=Fire,style=MaterialTheme.typography.bodyMedium)
+                                }
                             }
                         }
                     }
@@ -224,7 +227,14 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 "free" -> {
                     Text("Extra day",style=MaterialTheme.typography.headlineMedium)
                     SkillPractice(state.coach.pullupBest)
-                    Text("Cardio · 20–25 min, easy pace")
+                    Text("Easy cardio",style=MaterialTheme.typography.titleLarge)
+                    Text("20–25 min. You can still talk in full sentences.",color=Muted)
+                    Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+                        listOf("Walk" to "warmup_treadmill","Stairs" to "warmup_stairs","Bike" to "cardio_bike","Row" to "cardio_rower","Cross" to "cardio_elliptical").forEach { (name,id) ->
+                            Column(horizontalAlignment=Alignment.CenterHorizontally) { Thumb(id,size=58.dp); Text(name,style=MaterialTheme.typography.bodySmall,color=Muted) }
+                        }
+                    }
+                    Text("Or pick your own exercises",style=MaterialTheme.typography.titleLarge)
                     DayType.freestyle.forEach { d -> FilledTonalButton({sheet="";onPick(d,false)},Modifier.fillMaxWidth()){Text(d.label)} }
                 }
                 "progress" -> {
@@ -261,17 +271,18 @@ private fun SkillPractice(best: Int) {
     Text("Best strict set · $best reps",color=Fire)
     Text("When fresh, on a low bar, feet supported.",color=Muted)
     val drills = listOf(
-        "Active hang" to "2 × 10 seconds",
-        "Scapular pull" to "2 × 5, elbows straight",
-        "Chest-high pull" to if (strong) "3 × 2 fast strict pulls" else "2 × 3 foot-assisted",
-        "Straight-bar dip" to "2 × 4 with foot support",
-        "Low-bar transition" to if (strong) "2 × 3 slow, feet on the floor" else "2 × 3 supported, once pulls and dips feel solid"
+        Triple("skill_hang","Active hang","2 × 10 seconds"),
+        Triple("skill_scap","Scapular pull","2 × 5, elbows straight"),
+        Triple("Pullups","Chest-high pull",if (strong) "3 × 2 fast strict pulls" else "2 × 3 foot-assisted"),
+        Triple("Dips_-_Triceps_Version","Straight-bar dip","2 × 4 with foot support"),
+        Triple("skill_transition","Low-bar transition",if (strong) "2 × 3 slow, feet on the floor" else "2 × 3 supported, once pulls and dips feel solid")
     )
-    drills.forEach { (title,details) ->
+    drills.forEach { (id,title,details) ->
         var done by rememberSaveable { mutableStateOf(false) }
         Row(Modifier.fillMaxWidth().clickable { done=!done },verticalAlignment=Alignment.CenterVertically){
+            Thumb(id)
+            Column(Modifier.weight(1f).padding(start=12.dp)) { Text(title,fontWeight=FontWeight.Bold); Text(details,color=Muted,style=MaterialTheme.typography.bodySmall) }
             Checkbox(done,{done=it})
-            Column { Text(title,fontWeight=FontWeight.Bold); Text(details,color=Muted,style=MaterialTheme.typography.bodySmall) }
         }
     }
     Text("Rest 60–90 s between sets.",color=Muted,style=MaterialTheme.typography.bodySmall)

@@ -14,8 +14,8 @@ android {
         applicationId = "com.amine.anvil"
         minSdk = 33
         targetSdk = 36
-        versionCode = 12
-        versionName = "2.9"
+        versionCode = 13
+        versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

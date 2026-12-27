@@ -25,7 +25,6 @@ class ProgramTest {
     @Test fun everyWorkoutTakesAboutAnHour() {
         for (day in DayType.rotation) for (intro in listOf(true,false)) for (cardio in Cardio.entries) {
             val minutes = sessionMinutes(day.lifts(false,intro),day.warmup(cardio).sumOf { it.seconds })
-            println("$day intro=$intro $cardio $minutes")
             assertTrue("$day intro=$intro $cardio $minutes",minutes in 50..65)
         }
     }

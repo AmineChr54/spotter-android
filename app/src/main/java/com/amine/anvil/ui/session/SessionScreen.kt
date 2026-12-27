@@ -210,6 +210,7 @@ fun SessionScreen(
                 ) {
                     if (target > 0) item {
                         Row(verticalAlignment=Alignment.CenterVertically) {
+                            if(focused && !warming && !checking) open.getOrNull(1)?.let { com.amine.anvil.ui.common.Thumb(it.exercise.id,Modifier.padding(end=10.dp),40.dp) }
                             Column(Modifier.weight(1f)) {
                                 val lifts = state.exercises.count { it.lift != null }
                                 Text(if(logged==target) "All sets done" else if(focused && checking) "Quick check-in" else if(focused && warming) "Warm-up first"
@@ -397,7 +398,7 @@ private fun ExerciseBlock(
                     FilterChip(!strictPullups, { onStrictPullups(false) }, { Text("Assisted") })
                 }
             }
-            if (lift != null && !done && !choosing) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id, entry.exercise.name) { guide = true }
+            if (!done && !choosing) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id, entry.exercise.name) { guide = true }
             if (lift != null && !done && !choosing) tipFor(entry.exercise.id)?.let { Text("Grip: ${it.grip}", style = MaterialTheme.typography.bodyMedium) }
             if (lift != null && !done && !choosing) com.amine.anvil.ui.common.WhyButton(lift.slot)
             val beat = entry.previous.getOrNull(count)

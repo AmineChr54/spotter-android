@@ -13,8 +13,8 @@ enum class Cardio(val label: String) { JACKS("Jacks"), TREADMILL("Treadmill"), S
 fun DayType.warmup(cardio: Cardio = Cardio.JACKS): List<WarmupStep> {
     val start = when (cardio) {
         Cardio.JACKS -> WarmupStep("Jumping jacks", "Easy pace.", 40, "warmup_jacks")
-        Cardio.TREADMILL -> WarmupStep("Treadmill", "Brisk walk, a bit uphill. Swing your arms.", 120, "")
-        Cardio.STAIRS -> WarmupStep("Stairmaster", "Easy pace. Do not hang on the rails.", 120, "")
+        Cardio.TREADMILL -> WarmupStep("Treadmill", "Brisk walk, a bit uphill. Swing your arms.", 120, "warmup_treadmill")
+        Cardio.STAIRS -> WarmupStep("Stairmaster", "Easy pace. Do not hang on the rails.", 120, "warmup_stairs")
     }
     val circles = WarmupStep("Arm circles", "Forward, then backward.", 40, "warmup_circles")
     val hugs = WarmupStep("Open and hug", "Open wide, then reach across.", 40, "warmup_hugs")

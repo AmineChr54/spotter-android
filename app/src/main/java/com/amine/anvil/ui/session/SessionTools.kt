@@ -64,11 +64,14 @@ fun Recap(state: SessionState, dismiss: () -> Unit, finish: () -> Unit) {
                 }
             }
             rows.forEach { entry ->
-                Column {
+                Row(horizontalArrangement=Arrangement.spacedBy(12.dp),verticalAlignment=Alignment.CenterVertically) {
+                  com.amine.anvil.ui.common.Thumb(entry.exercise.id,size=46.dp)
+                  Column(Modifier.weight(1f)) {
                     Text(entry.lift?.title ?: entry.exercise.name,fontWeight=FontWeight.SemiBold)
                     Text(entry.workingSets.joinToString("   ·   ") {
                         (if(it.assisted)"Assisted" else if(it.weightKg==0.0)"BW" else it.weightKg.formatKg()+" kg") + " × " + it.reps
                     },style=MaterialTheme.typography.bodyMedium,color=Muted)
+                  }
                 }
             }
             if(state.dayType in DayType.rotation) Text("Up next    ${next.label}",color=Fire)

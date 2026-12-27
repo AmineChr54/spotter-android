@@ -200,6 +200,7 @@ private fun LoggedLiftRow(workoutId: Long, lift: LoggedLift, vm: HistoryViewMode
     }
     Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            com.amine.anvil.ui.common.Thumb(lift.id, Modifier.padding(end = 12.dp), 44.dp)
             Text(lift.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton({ correcting = !correcting }) { Text(if (correcting) "Close" else "Correct") }
         }

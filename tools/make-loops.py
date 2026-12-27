@@ -4,7 +4,8 @@
 
 Needs Pillow, numpy and https://github.com/nihui/rife-ncnn-vulkan. Reads moves.txt, lets RIFE
 fill the frames between the poses and writes one animated WebP per move. When a limb travels
-too far RIFE makes it vanish. Those moves switch between the sharp poses instead.
+too far RIFE makes it vanish, so only the moves in SMOOTH get such frames. The others switch
+between the sharp poses, and holds are a single picture.
 """
 import json, pathlib, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -18,16 +19,19 @@ ASSETS = pathlib.Path(__file__).resolve().parent.parent / "app/src/main/assets"
 OUT = ASSETS / "moves"
 HOLD, MOVE, POSE = 450, 55, 900  # milliseconds
 HEIGHT, WIDTH = 480, 640
-KEEP = .955  # share of the bright figure that every made-up frame has to keep
-# Looked fine to the check, not to the eye.
-SWITCH = set("""
-barbell-curl bent-over-row biceps-curl cable-curl cable-overhead-triceps-extension chest-supported-dumbbell-row
-close-grip-lat-pulldown concentration-curl cross-body-hammer-curl dumbbell-chest-press dumbbell-preacher-curl
-dumbbell-romanian-deadlift dumbbell-row dumbbell-shoulder-press ez-bar-curl farmers-walk hammer-curls
-incline-bench-press incline-dumbbell-curl incline-dumbbell-press lat-pulldown overhead-press
-overhead-triceps-extension plate-front-raise power-clean preacher-curl push-press reverse-grip-lat-pulldown
-reverse-pec-deck romanian-deadlift russian-twists seated-dumbbell-curl skull-crushers spider-curl
-standing-leg-curl-machine sumo-deadlift thoracic-rotations tricep-pushdowns zottman-curl
+# Checked by eye: here every made-up frame keeps all limbs.
+SMOOTH = set("""
+arm-crossovers band-lateral-walk band-pull-apart barbell-glute-bridge barbell-step-up bench-dip bench-press
+bodyweight-good-mornings bodyweight-squat box-squat cable-crunch cable-internal-rotation cable-shrug
+chest-press-machine chin-up crunches decline-push-up dumbbell-floor-press dumbbell-shrug dumbbell-squat
+face-pulls flutter-kicks good-morning hack-squat handstand-push-up hip-thrusts incline-push-up inverted-row
+kettlebell-goblet-squat leg-press leg-press-calf-raise machine-abdominal-crunch machine-row
+machine-triceps-extension neutral-grip-pull-up overhead-squat pallof-press plate-loaded-incline-chest-press
+pull-up push-up reverse-crunch scap-pulls scap-push-ups seated-cable-row seated-calf-raise-machine
+shoulder-press-machine shrugs smith-machine-bench-press smith-machine-bent-over-row smith-machine-calf-raise
+smith-machine-incline-press smith-machine-overhead-press smith-machine-romanian-deadlift smith-machine-squat
+squat standing-cable-chest-press standing-calf-raise-machine trap-bar-deadlift wide-push-up wrist-roller
+zercher-squat
 """.split())
 
 def between(a, b, out):
@@ -41,12 +45,10 @@ def fill(a, b, tmp, depth):
     between(a, b, m)
     return fill(a, m, tmp, depth - 1) + [m] + fill(m, b, tmp, depth - 1)
 
-def figure(path): return int((np.asarray(Image.open(path).convert("L")) > 105).sum())
-
 def loop(slug):
     images = SRC / "images" / slug
     if (FIXED / slug).exists(): images = FIXED / slug
-    poses = [images / f"{p}.webp" for p in ("start", "mid", "end") if (images / f"{p}.webp").exists()]
+    poses = [images / f"{p}.webp" for p in ("hold", "start", "mid", "end") if (images / f"{p}.webp").exists()]
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
         frames = [Image.open(p).convert("RGB") for p in poses]
@@ -62,29 +64,24 @@ def loop(slug):
         keys = []
         for name, f in zip("abc", frames):
             f.crop(box).resize(size, Image.LANCZOS).save(tmp / f"{name}.png"); keys.append(tmp / f"{name}.png")
-        made, worst = [keys[0]], 1.0
-        if slug not in SWITCH:
-            for a, b in zip(keys, keys[1:]):
-                inner = fill(a, b, tmp, 3)
-                floor = min(figure(a), figure(b))
-                worst = min([worst] + [figure(p) / floor for p in inner])
-                made += inner + [b]
-        smooth = slug not in SWITCH and worst >= KEEP
-        if not smooth: made = keys
+        smooth, made = slug in SMOOTH, keys
+        if smooth:
+            made = keys[:1]
+            for a, b in zip(keys, keys[1:]): made = made + fill(a, b, tmp, 3) + [b]
         seq = made + made[-2:0:-1]
         times = [HOLD if p in (keys[0], keys[-1]) else MOVE for p in seq] if smooth else [POSE] * len(seq)
         seq = [Image.open(p).convert("RGB") for p in seq]
         seq[0].save(OUT / f"{slug}.webp", save_all=True, append_images=seq[1:], duration=times, loop=0, quality=72, method=4)
-        return slug, smooth, round(worst, 3)
 
-slugs = sorted({l.split()[1] for l in (ASSETS / "moves.txt").read_text().splitlines() if l.strip()})
-missing = [s for s in slugs if not (SRC / "images" / s / "end.webp").exists()]
+slugs = sorted({l.split()[1] for name in ("moves.txt", "similar.txt") for l in (ASSETS / name).read_text().splitlines() if l.strip()})
+# The 3d- clips are rendered in Blender.
+slugs = [s for s in slugs if not s.startswith("3d-")]
+missing = [s for s in slugs if not (SRC / "images" / s).is_dir()]
 assert not missing, missing
 if sys.argv[3:]: slugs = sys.argv[3:]
 subprocess.run([sys.executable, str(pathlib.Path(__file__).with_name("fix-seated-leg-curl.py")), str(SRC), str(FIXED / "seated-leg-curl")], check=True)
 # Two at a time, they share one graphics card.
 with ThreadPoolExecutor(2) as pool:
-    done = list(pool.map(loop, slugs))
-for slug, smooth, worst in sorted(done, key=lambda d: d[2]): print(worst, "smooth" if smooth else "switch", slug)
+    list(pool.map(loop, slugs))
 print(len(slugs), "loops,", sum((OUT / f"{s}.webp").stat().st_size for s in slugs) // 1024, "KB")
 shutil.rmtree(FIXED)

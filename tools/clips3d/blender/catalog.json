@@ -1,0 +1,22 @@
+﻿{
+  "curl": "Incline dumbbell curl",
+  "pulldown": "Wide-grip lat pulldown",
+  "rdl": "Romanian deadlift",
+  "lateral": "Single-arm cable lateral raise",
+  "bench": "Barbell bench press",
+  "pullup": "Overhand pull-up",
+  "legpress": "45° leg press",
+  "inclinepress": "30° incline dumbbell press",
+  "pushdown": "Rope triceps pushdown",
+  "shoulderpress": "Seated dumbbell shoulder press",
+  "row": "Chest-supported dumbbell row",
+  "legcurl": "Seated leg curl",
+  "reardelt": "Reverse pec deck",
+  "hammer": "Dumbbell hammer curl",
+  "hacksquat": "Hack squat",
+  "legextension": "Seated leg extension",
+  "inclinemachine": "Plate-loaded incline chest press",
+  "overheadrope": "Overhead rope extension",
+  "preacher": "Barbell preacher curl",
+  "calf": "Seated calf raise"
+}

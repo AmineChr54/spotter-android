@@ -42,7 +42,7 @@ internal object RestVoice {
         }
     }
 
-    suspend fun play(context: Context, file: File, headphones: AudioDeviceInfo) {
+    suspend fun play(context: Context, file: File, device: AudioDeviceInfo?) {
         val sound = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
         val audio = context.getSystemService(AudioManager::class.java)
@@ -53,7 +53,7 @@ internal object RestVoice {
         try {
             player.setAudioAttributes(sound)
             player.setDataSource(file.path)
-            if (!player.setPreferredDevice(headphones)) return
+            if (device != null && !player.setPreferredDevice(device)) return
             player.prepare()
             audio.requestAudioFocus(focus)
             player.start()

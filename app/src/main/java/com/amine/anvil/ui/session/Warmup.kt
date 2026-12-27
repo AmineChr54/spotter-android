@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.amine.anvil.AnvilApp
 import com.amine.anvil.domain.*
 import com.amine.anvil.ui.common.Movement
 import com.amine.anvil.ui.common.formatClock
@@ -18,6 +19,7 @@ import com.amine.anvil.ui.common.pictures
 import com.amine.anvil.ui.theme.*
 import com.amine.anvil.ui.today.Tag
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -31,36 +33,41 @@ private fun lightSets(day: DayType, lift: Lift?, previous: Double?): List<LightS
     fun dumbbells(fraction: Double) = ((previous ?: 14.0) * fraction / 2.0).roundToInt().coerceAtLeast(1)*2
     return when {
         first == BENCH && load >= 35 -> listOf(
-            LightSet("20 kg × 10","Empty bar. Set your feet and touch your chest gently. Rest 45 seconds.",20.0),
-            LightSet("${kg(.67).formatKg()} kg × 5","Repeat the same bar path. Rest 60 seconds.",kg(.67)),
-            LightSet("${kg(.83).formatKg()} kg × 2","Two smooth reps. Rest 1–2 min before working sets. Use a spotter or safeties.",kg(.83)),
+            LightSet("20 kg × 10","Empty bar. Rest 45 s.",20.0),
+            LightSet("${kg(.67).formatKg()} kg × 5","Rest 60 s.",kg(.67)),
+            LightSet("${kg(.83).formatKg()} kg × 2","Use a spotter or safeties. Rest 1–2 min.",kg(.83)),
         )
         first != null && variant(first)?.perHand == true -> listOf(
-            LightSet("${dumbbells(.3)} kg each × 8","Very light. Keep your wrists over your elbows. Rest 45 seconds."),
-            LightSet("${dumbbells(.5)} kg each × 5","About half your planned load per hand. Rest 60 seconds."),
-            LightSet("${dumbbells(.75)} kg each × 2","About three quarters of your working load. Rest 1–2 minutes."),
+            LightSet("${dumbbells(.3)} kg each × 8","Very light. Rest 45 s."),
+            LightSet("${dumbbells(.5)} kg each × 5","Rest 60 s."),
+            LightSet("${dumbbells(.75)} kg each × 2","Rest 1–2 min."),
         )
-        else -> listOf(LightSet("8 easy reps","Use a very light load or assistance."),
-            LightSet("3 smooth reps","Add a little resistance and rest 1–2 minutes."))
+        else -> listOf(LightSet("8 easy reps","Very light."),
+            LightSet("3 smooth reps","A bit heavier. Rest 1–2 min."))
     }
 }
 
 /**
- * Guided warm-up, one step at a time like focus mode. The machine steps run on
- * by themselves so the phone can sit on the console. Drills wait for Start,
- * because you have to walk over and get into position first.
+ * Guided warm-up, one step at a time like focus mode. After Start the drills run
+ * on by themselves with a buzz in between, so the phone can lie on the floor.
  */
 @Composable
 fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
     val context = LocalContext.current
-    var machine by rememberSaveable(day) { mutableStateOf(day.warmupMachine) }
-    val steps = remember(day,machine) { day.warmup(machine) }
+    val settings = (context.applicationContext as AnvilApp).settings
+    val scope = rememberCoroutineScope()
+    val cardio by settings.cardio.collectAsState(Cardio.JACKS)
+    val steps = remember(day,cardio) { day.warmup(cardio) }
     val light = remember(day,lift,previous) { lightSets(day,lift,previous) }
     val total = steps.size + light.size
     var index by rememberSaveable(day) { mutableIntStateOf(0) }
+    var begun by rememberSaveable(day) { mutableStateOf(false) }
     // Wall-clock deadline while running, 0 while paused.
     var endsAt by rememberSaveable(day) { mutableLongStateOf(0L) }
     var leftMs by rememberSaveable(day) { mutableLongStateOf(steps[0].seconds * 1000L) }
+
+    // Another start has another length. Once it has been started, the choice is gone.
+    LaunchedEffect(cardio) { if (index == 0 && !begun) leftMs = steps[0].seconds * 1000L }
 
     fun open(i: Int, running: Boolean, from: Long = System.currentTimeMillis()) {
         index = i
@@ -74,7 +81,7 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
             if (leftMs == 0L) break
             delay(200)
         }
-        val runsOn = steps[index].machine && steps.getOrNull(index + 1)?.machine == true
+        val runsOn = index + 1 < steps.size
         RestAlarm.buzz(context, if (runsOn) 400 else 1000)
         open(index + 1, runsOn, endsAt)
     }
@@ -86,11 +93,8 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Tag("WARM-UP    ·    ${(index+1).coerceAtMost(total)} OF $total",Fire)
-                    Text(when {
-                        step?.machine == true -> machine.label
-                        step != null -> "Get ready"
-                        else -> "Light sets of your first lift"
-                    },style=MaterialTheme.typography.bodyMedium,color=Muted)
+                    Text(if (step != null && index == 0 && cardio != Cardio.JACKS) "Then the open area with the pull-up bars"
+                        else if (step != null) "Open area with the pull-up bars" else "Now at your first lift: ${lift?.title.orEmpty()}",style=MaterialTheme.typography.bodyMedium,color=Muted)
                 }
                 TextButton(onDone) { Text("Skip") }
             }
@@ -100,15 +104,12 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
                         .background(if(i <= index) Fire else MaterialTheme.colorScheme.surfaceContainerHighest))
                 }
             }
-            if (index == 0 && endsAt == 0L) Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                WarmupMachine.entries.forEach { m -> FilterChip(machine == m,{ machine = m },{ Text(m.label) }) }
-            }
             if (step != null) {
-                step.pic?.let { pictures()[it] }?.let { slug ->
-                    Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium),horizontalArrangement=Arrangement.spacedBy(3.dp)) {
-                        Movement(slug,Modifier.weight(1f).height(130.dp))
-                        Movement(slug,Modifier.weight(1f).height(130.dp),"end")
-                    }
+                if (index == 0 && !begun) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Cardio.entries.forEach { FilterChip(it == cardio,{ scope.launch { settings.setCardio(it) } },{ Text(it.label,maxLines=1) }) }
+                }
+                pictures()[step.pic]?.let { slug ->
+                    Movement(slug,Modifier.fillMaxWidth().height(180.dp).clip(MaterialTheme.shapes.medium))
                 }
                 Text(step.title,style=MaterialTheme.typography.headlineSmall)
                 Text(step.cue,style=MaterialTheme.typography.bodyLarge)
@@ -117,19 +118,18 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
                 LinearProgressIndicator({ 1f - leftMs / (step.seconds * 1000f) },Modifier.fillMaxWidth())
                 steps.getOrNull(index + 1)?.let { Text("Next    ${it.title}",color=Muted) }
                 Button({
+                    begun = true
                     if (endsAt == 0L) endsAt = System.currentTimeMillis() + leftMs
                     else { leftMs = (endsAt - System.currentTimeMillis()).coerceAtLeast(0); endsAt = 0L }
                 },Modifier.fillMaxWidth().height(54.dp)) {
                     Text(if (endsAt != 0L) "Pause" else if (leftMs < step.seconds * 1000L) "Continue" else "Start")
                 }
-                TextButton({ open(index + 1, endsAt != 0L && step.machine && steps.getOrNull(index + 1)?.machine == true) },
+                TextButton({ open(index + 1, endsAt != 0L) },
                     Modifier.fillMaxWidth()) { Text("Next step") }
             } else if (set != null) {
                 Text(set.title,style=MaterialTheme.typography.headlineSmall)
                 Text(set.cue,style=MaterialTheme.typography.bodyLarge)
                 set.bar?.let { BarLoad(it) }
-                Text("Does not count as a work set. If it feels heavy, reduce the load. Stop for sharp pain.",
-                    style=MaterialTheme.typography.bodySmall,color=Muted)
                 Button({ if (index + 1 == total) onDone() else index++ },Modifier.fillMaxWidth().height(54.dp)) {
                     Text(if (index + 1 == total) "Start working sets" else "Done")
                 }

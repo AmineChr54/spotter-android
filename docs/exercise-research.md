@@ -53,7 +53,7 @@ Where versions are equal, the planned one is recommended. That is a tiebreak, so
 
 | Lift | Recommended | Runner-up | Why | Evidence |
 | --- | --- | --- | --- | --- |
-| Triceps pushdown (A) | **Rope** | Straight bar | No study comparing the handles was found. Nippard prefers the bar because it feels more stable. | weak: opinion |
+| Triceps pushdown (C) | **Rope** | Straight bar | No study comparing the handles was found. Nippard prefers the bar because it feels more stable. | weak: opinion |
 | Romanian deadlift (B) | **Barbell** | Dumbbells | No study comparing barbell, dumbbells and Smith was found. The barbell is easiest to load heavier. | weak: judgement |
 | Hammer curl (B) | **Dumbbells** | Cable rope | No study comparing the versions was found. A palms-up curl even had more biceps *and* forearm activity than a hammer grip. | weak: [EMG, 10 bodybuilders](https://pubmed.ncbi.nlm.nih.gov/36976950/) |
 
@@ -61,7 +61,7 @@ Where versions are equal, the planned one is recommended. That is a tiebreak, so
 
 - **Incline angle:** about 30°. Upper chest activity [peaked there](https://pubmed.ncbi.nlm.nih.gov/33049982/) in 30 trained people, and above 45° the front shoulder takes over. Incline also grew the upper chest more than flat in [one trial](https://pubmed.ncbi.nlm.nih.gov/32922646/) of 47 untrained men, at one of three measured spots.
 - **Calf raise:** the stretched bottom half matters most. [Bottom-half reps](https://pubmed.ncbi.nlm.nih.gov/37015016/) grew the inner calf 15.2%, full reps 6.7% (42 women, on a leg press). The Smith calf raise should do the same job as the machine if the knees stay straight, but it was not tested.
-- **Pushdown vs overhead:** the arm position matters more than the handle. The plan already gives overhead more sets (2 on day C, 1 pushdown on day A).
+- **Pushdown vs overhead:** the arm position matters more than the handle. The plan uses overhead on days A and C and adds a pushdown on day C.
 - **Leg curl plus hinge:** keep both. A [stiff-leg deadlift](https://pubmed.ncbi.nlm.nih.gov/40644669/) and a knee-bending exercise grew different hamstring muscles.
 
 ## Jeff Nippard: what is really published
@@ -112,7 +112,7 @@ Two rankings are ahead of the evidence. The cable lateral raise did not beat dum
 - **Chest:** dumbbell press and dumbbell fly [grew the chest the same](https://pubmed.ncbi.nlm.nih.gov/43044059/) in 26 trained men over 10 weeks. In an [EMG test](https://pubmed.ncbi.nlm.nih.gov/27669189/) of 19 men, dumbbells had more chest and less triceps activity than the barbell.
 - **Free weights vs machines:** [8 weeks, 46 people](https://pubmed.ncbi.nlm.nih.gov/32358310/), same biceps and thigh growth.
 - **Squat vs leg press:** [10 weeks](https://pubmed.ncbi.nlm.nih.gov/27735888/), squats carried over better to squat strength. It is not a direct test of thigh growth.
-- **Squats miss one thigh muscle:** in [63 untrained women](https://pubmed.ncbi.nlm.nih.gov/41379528/) the leg extension grew the front thigh muscle (rectus femoris) far more than the Smith squat, the squat grew the lower outer thigh more. The plan has no leg extension, a possible idea for later.
+- **Squats miss one thigh muscle:** in [63 untrained women](https://pubmed.ncbi.nlm.nih.gov/41379528/) the leg extension grew the front thigh muscle (rectus femoris) far more than the Smith squat, the squat grew the lower outer thigh more. Day C has had leg extensions since version 2.8.
 - **Romanian deadlift:** standing on a step raised [back-of-body activity](https://pubmed.ncbi.nlm.nih.gov/35162922/) in 10 bodybuilders, probably through the longer range.
 - **Lats:** a [2026 review of 23 EMG studies](https://pubmed.ncbi.nlm.nih.gov/42647355/) favors pulling down in front of the head. For seated rows, a narrower grip and elbows closer to the body each looked better.
 - **Curls:** the EZ bar had slightly more [biceps and forearm activity](https://pubmed.ncbi.nlm.nih.gov/30013836/) than dumbbells, straight bar and EZ bar were close. Preacher and behind-the-body cable curls [grew the arms the same](https://pubmed.ncbi.nlm.nih.gov/40082069/) in 15 men.

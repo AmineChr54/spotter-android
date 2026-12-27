@@ -79,7 +79,7 @@ private fun Week(state:TodayState,onHistory:()->Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume: (Long) -> Unit,
-                onOpenRecord: () -> Unit, onHistory: () -> Unit) {
+                onOpenRecord: () -> Unit, onHistory: () -> Unit, onCancel: () -> Unit) {
     if (!state.ready) return
     val active=state.active
     var choice by remember(state.suggestion,active?.id,state.coach.lastId) { mutableStateOf(state.suggestion) }
@@ -87,7 +87,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
     var quick by remember(day) { mutableStateOf(false) }
     val short=if(active==null) quick else active.note?.contains("short")==true
     val plan = remember(state,day,short) {
-        state.coach.plan(day, short, state.swaps, state.live, active?.note?.contains("intro") ?: state.coach.intro, state.strictPullups)
+        state.coach.plan(day, short, state.swaps, state.live, active?.note?.contains("intro") ?: state.coach.intro, state.strictPullups).arrange(active?.note, state.live)
     }
     val moves = plan.map { it.lift }
     val current = plan.firstNotNullOfOrNull { rx ->
@@ -98,9 +98,11 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
     LaunchedEffect(active?.id) {
         while(active != null) { now=System.currentTimeMillis(); delay(1000) }
     }
-    val topic=when(day) { DayType.A -> "Bench";DayType.B -> "Back";DayType.C -> "Volume";else -> day.label }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cardio by remember { (context.applicationContext as com.amine.anvil.AnvilApp).settings.cardio }.collectAsState(com.amine.anvil.domain.Cardio.JACKS)
     var sheet by remember { mutableStateOf("") }
     var body by remember { mutableStateOf(false) }
+    var cancelling by remember { mutableStateOf(false) }
     val date=LocalDateTime.now()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=17.dp)) {
         Row(Modifier.fillMaxWidth().padding(top=14.dp),verticalAlignment=Alignment.CenterVertically){
@@ -124,14 +126,14 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
         }
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Tile(0,if(active==null)"Workout ${day.name}" else "Resume",if(day==DayType.B)"Back + delts" else if(day==DayType.C)"Volume" else if(day==DayType.A) "Bench day" else topic,
-                    if(active!=null) gymTime(active.startedAt,now) else "${moves.size} lifts · ${moves.sumOf{it.sets}} sets",Modifier){
+                Tile(0,if(active==null)"Workout ${day.name}" else "Resume",if(day in DayType.rotation) day.blurb else day.label,
+                    if(active!=null) gymTime(active.startedAt,now) else "${moves.sumOf{it.sets}} sets · ~${sessionMinutes(moves,day.warmup(cardio).sumOf { it.seconds })} min",Modifier){
                     if(active!=null) onResume(active.id) else onPick(day,short)
                 }
                 Tile(2,if(state.bench==null) "Bench goal" else "Bench · kg",state.bench?.let { "${it.formatKg()} / 100" } ?: "100 kg","",Modifier) { sheet="progress" }
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Tile(1,"Warm-up","4 min","",Modifier) {sheet="warm"}
+                Tile(1,"Warm-up","${day.warmup(cardio).sumOf { it.seconds } / 60} min","",Modifier) {sheet="warm"}
                 Tile(3,"Anatomy","Body map","Drag to rotate",Modifier){body=true}
             }
         }
@@ -147,7 +149,9 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 Icon(Icons.Outlined.PlayCircle,null,Modifier.size(28.dp))
             }
         }
-        TextButton({sheet="plan"},Modifier.fillMaxWidth()) { Text(if (active != null) "View every set" else "View every set or change day") }
+        if (active != null) TextButton({ cancelling=true },Modifier.fillMaxWidth()) { Text("Cancel workout",color=MaterialTheme.colorScheme.error) }
+        else Spacer(Modifier.height(14.dp))
+        if (cancelling) com.amine.anvil.ui.session.CancelDialog(state.live.size,{ cancelling=false }) { cancelling=false; onCancel() }
         Surface({sheet="progress"},shape=RoundedCornerShape(20.dp),color=Panel){
             Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
                 Row(verticalAlignment=Alignment.CenterVertically){
@@ -204,7 +208,6 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                     }
                     if(moves.isNotEmpty()) {
                         Text(state.coach.stage,color=Fire,fontWeight=FontWeight.Bold)
-                        Text("Starting estimates are adjustable. Log actual reps and clean reps left. Your next set updates as you train.",color=Muted)
                         plan.forEach { rx ->
                             Column {
                                 Text(rx.lift.title,fontWeight=FontWeight.SemiBold)
@@ -221,8 +224,7 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                 "free" -> {
                     Text("Extra day",style=MaterialTheme.typography.headlineMedium)
                     SkillPractice(state.coach.pullupBest)
-                    Text("Optional cardio · 20–25 minutes at an easy talking pace.")
-                    Text("Freestyle days leave your rotation unchanged.",color=Muted)
+                    Text("Cardio · 20–25 min, easy pace")
                     DayType.freestyle.forEach { d -> FilledTonalButton({sheet="";onPick(d,false)},Modifier.fillMaxWidth()){Text(d.label)} }
                 }
                 "progress" -> {
@@ -234,14 +236,13 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
                     if(f is Forecast.Around) Text("100 kg around ${java.time.Instant.ofEpochMilli(f.date).atZone(java.time.ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMMM yyyy",Locale.ENGLISH))}",
                         color=Fire,style=MaterialTheme.typography.titleLarge)
                     Text(when(f) {
-                        is Forecast.Around -> "Your estimated max gains ${"%.1f".format(Locale.US,f.kgPerMonth)} kg a month. The date moves with your training and is no promise."
-                        is Forecast.NeedsData -> "A forecast date needs $FORECAST_SESSIONS bench days over three weeks. You have ${f.sessions}."
-                        Forecast.NoTrend -> "No forecast date right now. Your estimated max is not climbing clearly."
-                        Forecast.Reached -> "Your estimated max is at 100 kg. Try it with a spotter."
+                        is Forecast.Around -> "+${"%.1f".format(Locale.US,f.kgPerMonth)} kg a month"
+                        is Forecast.NeedsData -> "Forecast after $FORECAST_SESSIONS bench days (${f.sessions} so far)"
+                        Forecast.NoTrend -> "No clear trend yet"
+                        Forecast.Reached -> "Ready to try 100 kg. Use a spotter."
                     },color=Muted)
                     Text("Best bodyweight pull-ups    ${state.pullups ?: "—"}")
                     Text("${state.count} of 20 sessions",style=MaterialTheme.typography.titleLarge)
-                    Text("Only completed A, B and C sessions with working sets count. Quick sessions count too.",color=Muted)
                     Button({sheet="";onOpenRecord()},Modifier.fillMaxWidth()){Text("See all records")}
                 }
                 "warm" -> {
@@ -258,13 +259,13 @@ private fun SkillPractice(best: Int) {
     val strong = best >= 5
     Text("Muscle-up practice", style=MaterialTheme.typography.titleLarge)
     Text("Best strict set · $best reps",color=Fire)
-    Text("Practice when fresh on a stable low bar. Keep your feet supported as needed. Stop before speed or technique drops.",color=Muted)
+    Text("When fresh, on a low bar, feet supported.",color=Muted)
     val drills = listOf(
-        "Active hang" to "2 × 10 seconds, feet supported. Draw shoulders down gently.",
-        "Scapular pull" to "2 × 5 with straight elbows and foot support.",
-        "Chest-high pull" to if (strong) "3 × 2 fast strict pulls. Use support if height drops." else "2 × 3 foot-assisted pulls. Keep the movement smooth.",
-        "Straight-bar dip" to "2 × 4 with foot support. Stay in a comfortable range.",
-        "Low-bar transition" to if (strong) "2 × 3 slow, feet on the floor. Guide both elbows over together." else "Practice 2 × 3 supported turnovers only after the pulls and dips feel controlled."
+        "Active hang" to "2 × 10 seconds",
+        "Scapular pull" to "2 × 5, elbows straight",
+        "Chest-high pull" to if (strong) "3 × 2 fast strict pulls" else "2 × 3 foot-assisted",
+        "Straight-bar dip" to "2 × 4 with foot support",
+        "Low-bar transition" to if (strong) "2 × 3 slow, feet on the floor" else "2 × 3 supported, once pulls and dips feel solid"
     )
     drills.forEach { (title,details) ->
         var done by rememberSaveable { mutableStateOf(false) }
@@ -273,5 +274,5 @@ private fun SkillPractice(best: Int) {
             Column { Text(title,fontWeight=FontWeight.Bold); Text(details,color=Muted,style=MaterialTheme.typography.bodySmall) }
         }
     }
-    Text("Rest 60–90 seconds between sets. Choose two drills for a short session. This checklist leaves A/B/C unchanged.",color=Muted,style=MaterialTheme.typography.bodySmall)
+    Text("Rest 60–90 s between sets.",color=Muted,style=MaterialTheme.typography.bodySmall)
 }

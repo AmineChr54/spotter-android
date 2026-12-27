@@ -134,7 +134,18 @@ class Repository(private val db: AnvilDatabase) {
         }
     }
 
+    /** Skips and reorders today's lifts, see domain/Arrange.kt. */
+    suspend fun changeNote(id: Long, change: (String?) -> String) = db.withTransaction {
+        workouts.byId(id)?.let { workouts.setNote(id, change(it.note)) }
+    }
+
+    /** Deletes the workout and, by cascade, its sets. */
     suspend fun discardWorkout(id: Long) = workouts.delete(id)
+
+    /** Puts a finished workout back in progress. Only one can be, so this does nothing while another runs. */
+    suspend fun reopenWorkout(id: Long) = db.withTransaction {
+        if (workouts.activeWorkout() == null) workouts.reopen(id)
+    }
 
     // --- sets ------------------------------------------------------------
 
@@ -176,6 +187,9 @@ class Repository(private val db: AnvilDatabase) {
     }
 
     suspend fun deleteSet(id: Long) = sets.delete(id)
+
+    /** Puts a deleted set back under its old id, so it keeps its place. */
+    suspend fun restoreSet(set: SetEntity) { sets.insert(set) }
 
     suspend fun moveSets(workoutId: Long, from: String, to: String) = sets.move(workoutId, from, to)
 

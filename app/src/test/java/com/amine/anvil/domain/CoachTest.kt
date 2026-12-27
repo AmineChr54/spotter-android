@@ -71,7 +71,7 @@ class CoachTest {
         fun volume(n: Int) = plan(listOf(1L,4L).flatMap { day ->
             List(n) { row(day,40.0,10,2,LEG_PRESS) }
         }).first { it.lift.id == LEG_PRESS }.targets.size
-        assertEquals(listOf(2,3,4),(1..3).map { volume(it) })
+        assertEquals(listOf(2,3,3),(1..3).map { volume(it) })
     }
 
     private val incline = "Incline_Dumbbell_Press"
@@ -97,9 +97,66 @@ class CoachTest {
         assertEquals(20.0,nextVisit(row(1,18.0,12,4,incline),row(1,20.0,9,2,incline)),0.0)
         assertEquals(18.0,nextVisit(row(1,18.0,10,2,incline),row(1,18.0,10,2,incline)),0.0)
     }
-    @Test fun jumpsStayModest() {
-        val next = Coach().plan(DayType.A,false,current=listOf(row(7,20.0,30,4,LEG_PRESS)))[2].targets[1]
-        assertEquals(22.5,next.kg,0.0)
+    @Test fun jumpsStayModestNearTheRightLoad() {
+        val next = Coach().plan(DayType.A,false,current=listOf(row(7,130.0,30,4,LEG_PRESS)))[2].targets[1]
+        assertEquals(147.5,next.kg,0.0)
+    }
+
+    private val raise = "Cable_Seated_Lateral_Raise"
+    private fun raises(coach: Coach, vararg today: SetEntity) =
+        coach.plan(DayType.A,false,current=today.toList()).first { it.lift.id == raise }.targets
+    @Test fun smallLiftsEndCloseToFailure() {
+        for (coach in listOf(Coach(),Coach(history,work,now)))
+            assertEquals(listOf(false,true),raises(coach).map { it.rir == 1 })
+        assertTrue(plan().filterNot { it.lift.isSmall }.all { rx -> rx.targets.all { it.rir >= 2 } })
+    }
+    @Test fun failureOnASmallLiftIsNotAMiss() {
+        val done = Coach(history,work+row(4,5.0,14,2,raise)+row(4,5.0,13,0,raise),now)
+        assertEquals(listOf(5.0,5.0),raises(done).map { it.kg })
+        assertEquals(14,raises(done)[1].reps)
+        assertEquals(5.0,raises(Coach(),row(7,5.0,13,0,raise))[1].kg,0.0)
+        // Too few reps still means too heavy.
+        assertTrue(raises(Coach(history,work+row(4,7.5,8,0,raise),now)).first().kg < 7.5)
+    }
+    @Test fun bigLiftsStillBackOffAfterFailure() {
+        val hard = Coach(history,work+List(2) { row(4,20.0,9,0,incline) },now)
+        assertTrue(incline(hard).first().kg < 20.0)
+    }
+
+    private fun legCurl(coach: Coach, vararg today: SetEntity) =
+        coach.plan(DayType.B,false,current=today.toList()).first { it.lift.id == CURL }.targets
+    @Test fun firstWeightIsRealistic() {
+        assertEquals(42.5,legCurl(Coach()).first().kg,0.0)
+        // The bench starting weights did not move.
+        assertEquals(60.0,Coach().plan(DayType.A,false).first().targets.first().kg,0.0)
+        assertEquals(52.5,Coach().plan(DayType.C,false).first().targets.first().kg,0.0)
+    }
+    @Test fun farTooLightClimbsFast() {
+        assertEquals(20.0,legCurl(Coach(),row(7,10.0,10,4,CURL))[1].kg,0.0)
+        assertEquals(15.0,legCurl(Coach(),row(7,10.0,10,null,CURL))[1].kg,0.0)
+        // Never past what the lifter is expected to manage.
+        assertEquals(42.5,legCurl(Coach(),row(7,27.5,15,4,CURL))[1].kg,0.0)
+        // A set rated hard is believed, however light it is.
+        assertEquals(10.0,legCurl(Coach(),row(7,10.0,10,2,CURL))[1].kg,0.0)
+    }
+    @Test fun repsLeftOverRaiseTheRepTarget() {
+        val next = legCurl(Coach(),row(7,42.5,10,4,CURL))[1]
+        assertEquals(42.5,next.kg,0.0)
+        assertEquals(11,next.reps)
+    }
+    @Test fun oldTooLightLogClimbsNextVisit() {
+        val coach = Coach(listOf(session(1,"B")),List(2) { row(1,10.0,10,null,CURL) },now)
+        assertEquals(15.0,legCurl(coach).first().kg,0.0)
+    }
+    @Test fun farTooHeavyDropsProperlyAndSticks() {
+        assertEquals(32.5,legCurl(Coach(),row(7,42.5,3,0,CURL))[1].kg,0.0)
+        val coach = Coach(listOf(session(1,"B")),listOf(row(1,42.5,4,0,CURL),row(1,32.5,11,2,CURL)),now)
+        assertEquals(32.5,legCurl(coach).first().kg,0.0)
+    }
+    @Test fun otherLiftsSetTheScale() {
+        fun start(bench: Double) = legCurl(Coach(listOf(session(1,"A")),List(2) { row(1,bench,6,2) },now)).first().kg
+        assertTrue(start(40.0) < 42.5)
+        assertTrue(start(100.0) > 42.5)
     }
 
     @Test fun strictPullupsNeverSuggestAssistance() {

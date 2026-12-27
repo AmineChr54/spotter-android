@@ -47,7 +47,7 @@ fun Recap(state: SessionState, dismiss: () -> Unit, finish: () -> Unit) {
     val rows=state.exercises.filter { it.workingSets.isNotEmpty() }
     val next=DayType.next(listOf(state.dayType.name))
     ModalBottomSheet(onDismissRequest=dismiss,sheetState=rememberModalBottomSheetState(skipPartiallyExpanded=true)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal=22.dp).padding(bottom=26.dp),
+        Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()).padding(horizontal=22.dp),
             verticalArrangement=Arrangement.spacedBy(13.dp)) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -72,6 +72,9 @@ fun Recap(state: SessionState, dismiss: () -> Unit, finish: () -> Unit) {
                 }
             }
             if(state.dayType in DayType.rotation) Text("Up next    ${next.label}",color=Fire)
+        }
+        // Outside the scrolling part, so a long workout cannot push it off the screen.
+        Column(Modifier.padding(horizontal=22.dp).padding(top=12.dp,bottom=20.dp)) {
             Button(finish,Modifier.fillMaxWidth().height(54.dp)) {Text("Save & finish")}
             TextButton(dismiss,Modifier.fillMaxWidth()){Text("Keep training")}
         }

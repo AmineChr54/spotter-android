@@ -22,6 +22,16 @@ class VariantsTest {
             }
         }
     }
+    @Test fun everyVersionHasTipsAndAShort() {
+        val shorts = java.io.File("src/main/assets/shorts.txt").readLines().associate { it.substringBefore(" ") to it.substringAfter(" ") }
+        for (day in DayType.rotation) for (lift in day.lifts(false,false)) for (v in variantsOf(lift.slot)) {
+            assertNotNull(v.id, tipFor(v.id))
+            assertEquals(v.id, 11, shorts[v.id]?.length)
+        }
+    }
+    @Test fun everyPlannedLiftHasAReason() {
+        for (day in DayType.rotation) for (lift in day.lifts(false,false)) assertNotNull(lift.slot, whyFor(lift.slot))
+    }
     @Test fun neverCollideWithinADay() {
         for (day in DayType.rotation) {
             val ids = day.lifts(false,false).flatMap { variantsOf(it.slot) }.map { it.id }
@@ -33,7 +43,7 @@ class VariantsTest {
         assertEquals("Bench press · Dumbbells", rx.lift.title)
         assertEquals(BENCH, rx.lift.slot)
         assertTrue(rx.each)
-        assertEquals(18.0, rx.targets.first().kg, 0.0)
+        assertEquals(24.0, rx.targets.first().kg, 0.0)
     }
     @Test fun loggedVersionWinsForTheRestOfTheWorkout() {
         val swaps = mapOf(LEG_PRESS to "Barbell_Squat")

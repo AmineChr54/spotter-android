@@ -11,7 +11,7 @@
             android:letterSpacing=".09" android:textStyle="bold" android:textColor="#D6C1FD"
             android:includeFontPadding="false" android:maxLines="1" android:gravity="center_vertical"
             android:layout_width="match_parent" android:layout_height="14dp"/>
-        <TextView android:id="@+id/name" android:text="Bench strength" android:layout_weight="1.25"
+        <TextView android:id="@+id/name" android:text="Chest + Legs" android:layout_weight="1.25"
             android:gravity="center_vertical" android:layout_width="match_parent" android:layout_height="0dp"
             android:textSize="22sp" android:fontFamily="sans-serif-black" android:textColor="#FFFFFF"
             android:autoSizeTextType="uniform" android:autoSizeMinTextSize="12sp" android:autoSizeMaxTextSize="25sp"

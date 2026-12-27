@@ -4,9 +4,11 @@
     <!-- Rest timer buzzes and posts a notification when the countdown ends. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Only for the exercise videos. The training log never leaves the phone. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- The countdown is a real alarm, so it fires on time while another app is open. -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <!-- For the bubble, or Spotter itself, over other apps when rest ends. Granted by hand in Settings. -->
+    <!-- For the banner, or Spotter itself, over other apps when rest ends. Granted by hand in Settings. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- The phone's speech engine says the next set in the headphones. -->

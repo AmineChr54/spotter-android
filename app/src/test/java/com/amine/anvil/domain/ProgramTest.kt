@@ -11,16 +11,23 @@ class ProgramTest {
         assertEquals(DayType.A,DayType.next(listOf("C")))
     }
     @Test fun volumesAndQuickMode() {
-        assertEquals(listOf(18,18,18),DayType.rotation.map { day -> day.lifts(false,false).sumOf { it.sets } })
+        assertEquals(listOf(17,18,17),DayType.rotation.map { day -> day.lifts(false,false).sumOf { it.sets } })
         DayType.rotation.forEach { day ->
             assertEquals(6,day.lifts(true,true).sumOf { it.sets })
             assertEquals(day.lifts(false,false).take(3),day.lifts(true,false))
-            assertTrue(day.lifts(false,true).all { it.sets == 2 && it.rir == "2–3" })
+            assertTrue(day.lifts(false,true).all { it.sets <= 2 && it.rir == "2–3" })
         }
     }
     @Test fun gripVariantsUseDistinctLogs() {
         val ids = variantsOf(PULLDOWN).map { it.id }
         assertEquals(ids,ids.map { DayType.B.lifts(false,false,mapOf(PULLDOWN to it))[3].id })
+    }
+    @Test fun everyWorkoutTakesAboutAnHour() {
+        for (day in DayType.rotation) for (intro in listOf(true,false)) for (cardio in Cardio.entries) {
+            val minutes = sessionMinutes(day.lifts(false,intro),day.warmup(cardio).sumOf { it.seconds })
+            println("$day intro=$intro $cardio $minutes")
+            assertTrue("$day intro=$intro $cardio $minutes",minutes in 50..65)
+        }
     }
     @Test fun everyPlanEntryHasPictures() {
         val assets = java.io.File("src/main/assets")
@@ -28,8 +35,8 @@ class ProgramTest {
         val library = assets.resolve("exercises.json").readText()
         for (day in DayType.rotation) for (move in day.lifts(false,false)) {
             assertTrue(move.id, library.contains("\"${move.id}\""))
-            for (frame in listOf("start","end"))
-                assertTrue(move.id,assets.resolve("moves/${pics[move.id]}-$frame.webp").isFile)
+            for (v in variantsOf(move.slot))
+                assertTrue(v.id,assets.resolve("moves/${pics[v.id]}.webp").isFile)
         }
     }
 

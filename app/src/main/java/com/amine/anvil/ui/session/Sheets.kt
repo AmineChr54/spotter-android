@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import com.amine.anvil.data.db.ExerciseEntity
 import com.amine.anvil.domain.OneRepMax
 import com.amine.anvil.domain.formatKg
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.AssistChip
 import kotlin.math.roundToInt
 
 /**
@@ -71,7 +73,7 @@ fun SetInputSheet(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                text = exercise.name,
+                text = draft.title ?: exercise.name,
                 style = MaterialTheme.typography.titleLarge,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -107,7 +109,17 @@ fun SetInputSheet(
                 },
             )
 
+            if (!draft.assisted) Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(-10, 10).forEach { jump ->
+                    AssistChip({ onChange { d -> d.copy(weightKg = (d.weightKg + jump).coerceAtLeast(0.0)) } },
+                        { Text(if (jump < 0) "− 10 kg" else "+ 10 kg") })
+                }
+            }
             if (draft.exerciseId == com.amine.anvil.domain.BENCH) BarLoad(draft.weightKg)
+            if (com.amine.anvil.domain.platesOnBothSides(draft.exerciseId)) Text(
+                "With plates, count both sides: ${(draft.weightKg / 2).formatKg()} kg on each.",
+                Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(16.dp))
 
             Stepper(
@@ -122,10 +134,10 @@ fun SetInputSheet(
             val e1rm = OneRepMax.forStorage(draft.weightKg, draft.reps, draft.isWarmup)
             Text(
                 text = when {
-                    draft.isWarmup -> "Warm-up sets do not count toward PRs"
-                    draft.assisted -> "Assisted · use enough support for clean reps"
+                    draft.isWarmup -> "Warm-up, no PR"
+                    draft.assisted -> "Assisted"
                     draft.weightKg == 0.0 -> "Bodyweight · reps only"
-                    e1rm <= 0.0 -> "Over ${OneRepMax.MAX_PR_REPS} reps, so this will not count toward a PR"
+                    e1rm <= 0.0 -> "Over ${OneRepMax.MAX_PR_REPS} reps, no PR"
                     else -> "= ${e1rm.roundToInt()} kg estimated 1RM"
                 },
                 style = MaterialTheme.typography.bodyMedium,
@@ -136,7 +148,7 @@ fun SetInputSheet(
             Spacer(Modifier.height(16.dp))
 
             if (!draft.isWarmup) {
-                Text("Clean reps left · optional",style=MaterialTheme.typography.labelLarge)
+                Text("How many more could you do?",style=MaterialTheme.typography.labelLarge)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                     for (n in 0..4) {
                         FilterChip(draft.rir == n, { onChange { it.copy(rir=if(it.rir==n) null else n) } },
@@ -160,7 +172,7 @@ fun SetInputSheet(
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = MaterialTheme.shapes.large,
             ) {
-                Text("Log set", style = MaterialTheme.typography.titleMedium)
+                Text(if (draft.editing != null) "Save" else "Log set", style = MaterialTheme.typography.titleMedium)
             }
         }
     }
@@ -285,6 +297,10 @@ private fun ExerciseRow(exercise: ExerciseEntity, onClick: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            com.amine.anvil.ui.common.pictures()[exercise.id]?.let {
+                com.amine.anvil.ui.common.Movement(it, Modifier.size(64.dp).clip(MaterialTheme.shapes.small))
+                Spacer(Modifier.width(12.dp))
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = exercise.name,

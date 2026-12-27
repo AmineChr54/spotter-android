@@ -57,6 +57,15 @@ class TodayViewModel(private val repo: Repository, settings: SettingsStore) : Vi
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayState())
 
+    fun cancel(context: android.content.Context) {
+        val id = state.value.active?.id ?: return
+        viewModelScope.launch {
+            context.getSharedPreferences("rest", 0).edit().clear().apply()
+            com.amine.anvil.ui.session.RestAlarm.cancel(context)
+            repo.discardWorkout(id)
+        }
+    }
+
     private var opening = false
     fun start(dayType: DayType, short: Boolean, onStarted: (Long) -> Unit) {
         if (opening || !state.value.ready) return

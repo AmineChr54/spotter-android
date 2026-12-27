@@ -37,7 +37,7 @@ class TrainingWidget : AppWidgetProvider() {
             val day = active?.let { DayType.from(it.dayType) } ?: coach.next
             val current = work.filter { it.workoutId == active?.id }
             val plan = coach.plan(day, active?.note?.contains("short") == true, app.settings.swaps.first(),
-                current, active?.note?.contains("intro") ?: coach.intro, app.settings.strictPullups.first())
+                current, active?.note?.contains("intro") ?: coach.intro, app.settings.strictPullups.first()).arrange(active?.note, current)
             val done = current.groupingBy { it.exerciseId }.eachCount()
             val next = plan.firstOrNull { (done[it.lift.id] ?: 0) < it.targets.size }
             val target = next?.let { it.targets[done[it.lift.id] ?: 0].label(it.each) }
@@ -74,12 +74,7 @@ class TrainingWidget : AppWidgetProvider() {
                 else -> "DAY ${day.name}"
             }
             view.setTextViewText(R.id.top,status)
-            view.setTextViewText(R.id.name,if (wide) day.blurb else when (day) {
-                DayType.A -> "Bench"
-                DayType.B -> "Delts"
-                DayType.C -> "Volume"
-                else -> day.label
-            })
+            view.setTextViewText(R.id.name,if (wide || day in DayType.rotation) day.blurb else day.label)
             view.setTextViewText(R.id.target, when {
                 title == null -> if (total == 0) day.label else "Ready to finish"
                 wide -> "$title  ·  $target"

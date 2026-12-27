@@ -5,9 +5,9 @@ enum class DayType(val label: String, val blurb: String) {
     PUSH("Push", "Chest, shoulders, triceps"),
     PULL("Pull", "Back, biceps, rear delts"),
     LEGS("Legs", "Quads, hamstrings, glutes, calves"),
-    A("A · Bench strength", "Bench strength"),
-    B("B · Back & delts", "Back & delts"),
-    C("C · Bench volume", "Bench volume");
+    A("A · Chest + Legs", "Chest + Legs"),
+    B("B · Shoulders + Back", "Shoulders + Back"),
+    C("C · Chest + Arms", "Chest + Arms");
 
     companion object {
         val freestyle = listOf(UPPER, PUSH, PULL, LEGS)

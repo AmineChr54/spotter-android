@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amine.anvil.AnvilApp
+import androidx.compose.ui.draw.clip
 import com.amine.anvil.data.Repository
 import com.amine.anvil.data.db.ExerciseEntity
 import com.amine.anvil.domain.DayType
@@ -141,7 +142,7 @@ fun LibraryScreen(
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (query.isBlank()) FilterChip(illustrated,{ illustrated = !illustrated },{Text("Pictures")})
+                if (query.isBlank()) FilterChip(illustrated,{ illustrated = !illustrated },{Text("With GIF")})
                 DayType.freestyle.forEach { day ->
                     FilterChip(
                         selected = dayFilter == day,
@@ -154,7 +155,7 @@ fun LibraryScreen(
         item {
             Text(
                 text = if (query.isBlank() && dayFilter == null)
-                    "${visible.size} shown · Search includes all exercises."
+                    "${visible.size} shown"
                 else "${visible.size} matching",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -206,6 +207,10 @@ private fun LibraryRow(
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (!expanded) com.amine.anvil.ui.common.pictures()[exercise.id]?.let {
+                    com.amine.anvil.ui.common.Movement(it, Modifier.size(56.dp).clip(MaterialTheme.shapes.small))
+                    Spacer(Modifier.width(12.dp))
+                }
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = exercise.name,

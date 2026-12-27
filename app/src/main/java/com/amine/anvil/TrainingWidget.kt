@@ -74,12 +74,7 @@ class TrainingWidget : AppWidgetProvider() {
                 else -> "DAY ${day.name}"
             }
             view.setTextViewText(R.id.top,status)
-            view.setTextViewText(R.id.name,if (wide) day.blurb else when (day) {
-                DayType.A -> "Bench"
-                DayType.B -> "Delts"
-                DayType.C -> "Volume"
-                else -> day.label
-            })
+            view.setTextViewText(R.id.name,if (wide || day in DayType.rotation) day.blurb else day.label)
             view.setTextViewText(R.id.target, when {
                 title == null -> if (total == 0) day.label else "Ready to finish"
                 wide -> "$title  ·  $target"

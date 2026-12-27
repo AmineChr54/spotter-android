@@ -3,12 +3,19 @@ package com.amine.anvil.domain
 /** One timed step. [pic] is a key in assets/moves.txt. */
 data class WarmupStep(val title: String, val cue: String, val seconds: Int, val pic: String)
 
+/** How the warm-up starts. The machines take two minutes, the jumping jacks 40 seconds. */
+enum class Cardio(val label: String) { JACKS("Jacks"), TREADMILL("Treadmill"), STAIRS("Stairs") }
+
 /**
  * Four minutes in the open floor area with the pull-up bars: body weight, plus a
- * light kettlebell on two days. No machines, so everything happens in one place.
+ * light kettlebell on two days. Everything happens in one place, unless you start on a machine.
  */
-fun DayType.warmup(): List<WarmupStep> {
-    val jacks = WarmupStep("Jumping jacks", "Easy pace.", 40, "warmup_jacks")
+fun DayType.warmup(cardio: Cardio = Cardio.JACKS): List<WarmupStep> {
+    val start = when (cardio) {
+        Cardio.JACKS -> WarmupStep("Jumping jacks", "Easy pace.", 40, "warmup_jacks")
+        Cardio.TREADMILL -> WarmupStep("Treadmill", "Brisk walk, a bit uphill. Swing your arms.", 120, "")
+        Cardio.STAIRS -> WarmupStep("Stairmaster", "Easy pace. Do not hang on the rails.", 120, "")
+    }
     val circles = WarmupStep("Arm circles", "Forward, then backward.", 40, "warmup_circles")
     val hugs = WarmupStep("Open and hug", "Open wide, then reach across.", 40, "warmup_hugs")
     val scapPush = WarmupStep("Shoulder blade push-ups", "Arms straight. Only your shoulder blades move.", 40, "warmup_scap_push")
@@ -21,9 +28,9 @@ fun DayType.warmup(): List<WarmupStep> {
     val legSwing = WarmupStep("Leg swings", "Swap legs halfway.", 40, "warmup_leg_swings")
     val goblet = WarmupStep("Kettlebell squats", "Light kettlebell at your chest. Go deep, slowly.", 40, "warmup_goblet")
     return when (this) {
-        DayType.B, DayType.PULL -> listOf(jacks, hugs, twist, scapPull, hinge, swing)
-        DayType.C -> listOf(jacks, legSwing, goblet, scapPush, scapPull, push)
-        DayType.LEGS -> listOf(jacks, legSwing, squat, hinge, swing, goblet)
-        else -> listOf(jacks, circles, scapPush, scapPull, squat, push)
+        DayType.B, DayType.PULL -> listOf(start, hugs, twist, scapPull, hinge, swing)
+        DayType.C -> listOf(start, legSwing, goblet, scapPush, scapPull, push)
+        DayType.LEGS -> listOf(start, legSwing, squat, hinge, swing, goblet)
+        else -> listOf(start, circles, scapPush, scapPull, squat, push)
     }
 }

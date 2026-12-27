@@ -11,7 +11,7 @@ class ProgramTest {
         assertEquals(DayType.A,DayType.next(listOf("C")))
     }
     @Test fun volumesAndQuickMode() {
-        assertEquals(listOf(18,18,18),DayType.rotation.map { day -> day.lifts(false,false).sumOf { it.sets } })
+        assertEquals(listOf(18,18,19),DayType.rotation.map { day -> day.lifts(false,false).sumOf { it.sets } })
         DayType.rotation.forEach { day ->
             assertEquals(6,day.lifts(true,true).sumOf { it.sets })
             assertEquals(day.lifts(false,false).take(3),day.lifts(true,false))

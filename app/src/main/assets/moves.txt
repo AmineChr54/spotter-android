@@ -146,3 +146,4 @@ warmup_hinge bodyweight-good-mornings
 warmup_swing kettlebell-swing
 warmup_leg_swings leg-swings
 warmup_goblet kettlebell-goblet-squat
+Single-Leg_Leg_Extension leg-extension

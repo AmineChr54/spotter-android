@@ -98,7 +98,8 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
     LaunchedEffect(active?.id) {
         while(active != null) { now=System.currentTimeMillis(); delay(1000) }
     }
-    val topic=when(day) { DayType.A -> "Bench";DayType.B -> "Back";DayType.C -> "Volume";else -> day.label }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val cardio by remember { (context.applicationContext as com.amine.anvil.AnvilApp).settings.cardio }.collectAsState(com.amine.anvil.domain.Cardio.JACKS)
     var sheet by remember { mutableStateOf("") }
     var body by remember { mutableStateOf(false) }
     var cancelling by remember { mutableStateOf(false) }
@@ -125,14 +126,14 @@ fun TodayScreen(state: TodayState, onPick: (DayType, Boolean) -> Unit, onResume:
         }
         Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Tile(0,if(active==null)"Workout ${day.name}" else "Resume",if(day==DayType.B)"Back + delts" else if(day==DayType.C)"Volume" else if(day==DayType.A) "Bench day" else topic,
+                Tile(0,if(active==null)"Workout ${day.name}" else "Resume",if(day in DayType.rotation) day.blurb else day.label,
                     if(active!=null) gymTime(active.startedAt,now) else "${moves.size} lifts · ${moves.sumOf{it.sets}} sets",Modifier){
                     if(active!=null) onResume(active.id) else onPick(day,short)
                 }
                 Tile(2,if(state.bench==null) "Bench goal" else "Bench · kg",state.bench?.let { "${it.formatKg()} / 100" } ?: "100 kg","",Modifier) { sheet="progress" }
             }
             Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(12.dp)){
-                Tile(1,"Warm-up","4 min","",Modifier) {sheet="warm"}
+                Tile(1,"Warm-up","${day.warmup(cardio).sumOf { it.seconds } / 60} min","",Modifier) {sheet="warm"}
                 Tile(3,"Anatomy","Body map","Drag to rotate",Modifier){body=true}
             }
         }

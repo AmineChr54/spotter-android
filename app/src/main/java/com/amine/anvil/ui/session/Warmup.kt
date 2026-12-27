@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.amine.anvil.AnvilApp
 import com.amine.anvil.domain.*
 import com.amine.anvil.ui.common.Movement
 import com.amine.anvil.ui.common.formatClock
@@ -18,6 +19,7 @@ import com.amine.anvil.ui.common.pictures
 import com.amine.anvil.ui.theme.*
 import com.amine.anvil.ui.today.Tag
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -52,13 +54,20 @@ private fun lightSets(day: DayType, lift: Lift?, previous: Double?): List<LightS
 @Composable
 fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
     val context = LocalContext.current
-    val steps = remember(day) { day.warmup() }
+    val settings = (context.applicationContext as AnvilApp).settings
+    val scope = rememberCoroutineScope()
+    val cardio by settings.cardio.collectAsState(Cardio.JACKS)
+    val steps = remember(day,cardio) { day.warmup(cardio) }
     val light = remember(day,lift,previous) { lightSets(day,lift,previous) }
     val total = steps.size + light.size
     var index by rememberSaveable(day) { mutableIntStateOf(0) }
+    var begun by rememberSaveable(day) { mutableStateOf(false) }
     // Wall-clock deadline while running, 0 while paused.
     var endsAt by rememberSaveable(day) { mutableLongStateOf(0L) }
     var leftMs by rememberSaveable(day) { mutableLongStateOf(steps[0].seconds * 1000L) }
+
+    // Another start has another length. Once it has been started, the choice is gone.
+    LaunchedEffect(cardio) { if (index == 0 && !begun) leftMs = steps[0].seconds * 1000L }
 
     fun open(i: Int, running: Boolean, from: Long = System.currentTimeMillis()) {
         index = i
@@ -84,7 +93,8 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
             Row(verticalAlignment=Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Tag("WARM-UP    ·    ${(index+1).coerceAtMost(total)} OF $total",Fire)
-                    Text(if (step != null) "Open area with the pull-up bars" else "Now at your first lift: ${lift?.title.orEmpty()}",style=MaterialTheme.typography.bodyMedium,color=Muted)
+                    Text(if (step != null && index == 0 && cardio != Cardio.JACKS) "Then the open area with the pull-up bars"
+                        else if (step != null) "Open area with the pull-up bars" else "Now at your first lift: ${lift?.title.orEmpty()}",style=MaterialTheme.typography.bodyMedium,color=Muted)
                 }
                 TextButton(onDone) { Text("Skip") }
             }
@@ -95,6 +105,9 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
                 }
             }
             if (step != null) {
+                if (index == 0 && !begun) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    Cardio.entries.forEach { FilterChip(it == cardio,{ scope.launch { settings.setCardio(it) } },{ Text(it.label,maxLines=1) }) }
+                }
                 pictures()[step.pic]?.let { slug ->
                     Movement(slug,Modifier.fillMaxWidth().height(180.dp).clip(MaterialTheme.shapes.medium))
                 }
@@ -105,6 +118,7 @@ fun Warmup(day: DayType, lift: Lift?, previous: Double?, onDone: () -> Unit) {
                 LinearProgressIndicator({ 1f - leftMs / (step.seconds * 1000f) },Modifier.fillMaxWidth())
                 steps.getOrNull(index + 1)?.let { Text("Next    ${it.title}",color=Muted) }
                 Button({
+                    begun = true
                     if (endsAt == 0L) endsAt = System.currentTimeMillis() + leftMs
                     else { leftMs = (endsAt - System.currentTimeMillis()).coerceAtLeast(0); endsAt = 0L }
                 },Modifier.fillMaxWidth().height(54.dp)) {

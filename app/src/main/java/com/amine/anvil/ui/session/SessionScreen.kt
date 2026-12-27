@@ -399,12 +399,13 @@ private fun ExerciseBlock(
             }
             if (lift != null && !done && !choosing) com.amine.anvil.ui.common.ExercisePicture(entry.exercise.id, entry.exercise.name) { guide = true }
             if (lift != null && !done && !choosing) tipFor(entry.exercise.id)?.let { Text("Grip: ${it.grip}", style = MaterialTheme.typography.bodyMedium) }
+            if (lift != null && !done && !choosing) com.amine.anvil.ui.common.WhyButton(lift.slot)
             val beat = entry.previous.getOrNull(count)
             entry.next?.let { target ->
                 Surface(shape=MaterialTheme.shapes.medium,color=Ink,modifier=Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(13.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
                         Text(target.label(entry.exercise.perHand),color=Fire,style=MaterialTheme.typography.titleLarge)
-                        Text((if (target.role == "Work") "" else "${target.role}   ·   ") + "Stop ${target.rir} reps before failure",style=MaterialTheme.typography.labelLarge)
+                        Text((if (target.role == "Work") "" else "${target.role}   ·   ") + if (target.role == "Last set") "Go on until only 0–1 reps are left" else "Stop ${target.rir} reps before failure",style=MaterialTheme.typography.labelLarge)
                         beat?.let { Text("To beat   ${it.short()}",style=MaterialTheme.typography.labelLarge) }
                         if (target.why.isNotEmpty()) Text(target.why,color=Muted,style=MaterialTheme.typography.bodySmall)
                     }

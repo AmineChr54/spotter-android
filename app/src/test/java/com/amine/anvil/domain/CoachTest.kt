@@ -102,6 +102,27 @@ class CoachTest {
         assertEquals(147.5,next.kg,0.0)
     }
 
+    private val raise = "Cable_Seated_Lateral_Raise"
+    private fun raises(coach: Coach, vararg today: SetEntity) =
+        coach.plan(DayType.A,false,current=today.toList()).first { it.lift.id == raise }.targets
+    @Test fun smallLiftsEndCloseToFailure() {
+        for (coach in listOf(Coach(),Coach(history,work,now)))
+            assertEquals(listOf(false,true),raises(coach).map { it.rir == 1 })
+        assertTrue(plan().filterNot { it.lift.isSmall }.all { rx -> rx.targets.all { it.rir >= 2 } })
+    }
+    @Test fun failureOnASmallLiftIsNotAMiss() {
+        val done = Coach(history,work+row(4,5.0,14,2,raise)+row(4,5.0,13,0,raise),now)
+        assertEquals(listOf(5.0,5.0),raises(done).map { it.kg })
+        assertEquals(14,raises(done)[1].reps)
+        assertEquals(5.0,raises(Coach(),row(7,5.0,13,0,raise))[1].kg,0.0)
+        // Too few reps still means too heavy.
+        assertTrue(raises(Coach(history,work+row(4,7.5,8,0,raise),now)).first().kg < 7.5)
+    }
+    @Test fun bigLiftsStillBackOffAfterFailure() {
+        val hard = Coach(history,work+List(2) { row(4,20.0,9,0,incline) },now)
+        assertTrue(incline(hard).first().kg < 20.0)
+    }
+
     private fun legCurl(coach: Coach, vararg today: SetEntity) =
         coach.plan(DayType.B,false,current=today.toList()).first { it.lift.id == CURL }.targets
     @Test fun firstWeightIsRealistic() {

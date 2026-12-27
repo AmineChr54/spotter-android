@@ -65,6 +65,7 @@ private val shownAs = mapOf(
     "One_Arm_Lat_Pulldown" to "Shown with both arms. Do one side at a time.",
     "Cable_Rear_Delt_Fly" to "Shown with dumbbells. Same arm path on the cable.",
     "Cable_Preacher_Curl" to "Shown with a barbell. Same arm path on the cable.",
+    "Single-Leg_Leg_Extension" to "Shown with both legs. Do one side at a time.",
     "Seated_Barbell_Military_Press" to "Shown standing. You sit.",
 )
 
@@ -91,6 +92,23 @@ fun Guide(exercise: ExerciseEntity) {
             if (short.length < exercise.instructions.length) TextButton({ all = !all }) { Text(if (all) "Less" else "Full steps") }
         }
     }
+}
+
+/** The reason behind a lift, one tap away. */
+@Composable
+fun WhyButton(slot: String) {
+    val why = com.amine.anvil.domain.whyFor(slot) ?: return
+    val opener = androidx.compose.ui.platform.LocalUriHandler.current
+    var open by remember(slot) { mutableStateOf(false) }
+    if (open) Surface(shape = MaterialTheme.shapes.medium, color = Ink, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp)) {
+            Text(why.text, style = MaterialTheme.typography.bodyMedium)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton({ runCatching { opener.openUri(why.url) } }, contentPadding = PaddingValues(0.dp)) { Text("${why.study}  ↗") }
+                TextButton({ open = false }) { Text("Close", color = Muted) }
+            }
+        }
+    } else TextButton({ open = true }, contentPadding = PaddingValues(0.dp)) { Text("Why this exercise?") }
 }
 
 @Composable

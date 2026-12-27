@@ -40,7 +40,9 @@ private val hinge = tip("Overhand, just outside your legs. Straps are fine.",
     "Rounding your back.", "Squatting it. Push your hips back, knees only soft.", FREE)
 private val legCurl = tip("Hold the handles. Pad behind your ankles, never on your shins.",
     "Knee not in line with the machine's pivot.", "Letting the weight drop on the way back.", PIN)
-private val rear = tip("Palms facing each other or down, elbows slightly bent.",
+private val legExtension = tip("Hold the side handles. Pad on your lower shins, just above the feet.",
+    "Knee not in line with the machine's pivot.", "Swinging the weight up and dropping it.", PIN)
+private val rear = tip("Palms facing each other, elbows slightly bent.",
     "Squeezing with the shoulder blades instead of moving the arms.", "Too heavy, so it turns into a row.", "Chest on the pad, handles at shoulder height.")
 private val overhead = tip("Palms facing each other, elbows close to your head.",
     "Elbows flaring wide.", "Arching your back to push it up.", STACK)
@@ -74,17 +76,18 @@ private val tips: Map<String, Tip> = mapOf(
     "Seated_Barbell_Military_Press" to press.copy(grip = "Overhand, just outside the shoulders."),
     "Smith_Machine_Overhead_Shoulder_Press" to press.copy(grip = "Overhand, just outside the shoulders.", differs = "Bench so the bar passes just in front of your face."),
     HINGE to hinge, "Stiff-Legged_Dumbbell_Deadlift" to hinge.copy(grip = "Palms facing your legs, dumbbells close to you."),
-    "Smith_Machine_Stiff-Legged_Deadlift" to hinge,
+    "Smith_Machine_Stiff-Legged_Deadlift" to hinge.copy(differs = "Any machine with a guided bar works. Log the plates of both sides together."),
     "Dumbbell_Incline_Row" to row.copy(differs = "No free incline bench? Set any bench to about 30–45°, chest on it."),
     "Leverage_Iso_Row" to row, "Seated_Cable_Rows" to row.copy(differs = STACK),
     "One-Arm_Dumbbell_Row" to row.copy(differs = FREE), "Bent_Over_Barbell_Row" to row.copy(grip = "Overhand, a bit wider than shoulders.",
         mistakes = listOf("Rounding your back.", "Standing up more with every rep."), differs = FREE),
     PULLDOWN to pulldown, "Close-Grip_Front_Lat_Pulldown" to pulldown.copy(grip = "Overhand, hands just inside shoulder-width."),
-    "V-Bar_Pulldown" to pulldown.copy(grip = "Neutral, palms facing each other."),
+    "V-Bar_Pulldown" to pulldown.copy(grip = "Palms facing each other. V handle or a wide bar with parallel grips."),
     "Underhand_Cable_Pulldowns" to pulldown.copy(grip = "Underhand, shoulder-width."),
     "One_Arm_Lat_Pulldown" to pulldown.copy(grip = "One handle, palm facing in."),
     "Straight-Arm_Pulldown" to pulldown.copy(grip = "Overhand, shoulder-width, elbows almost straight.",
         mistakes = listOf("Bending the elbows into a pushdown.", "Rocking your body.")),
+    LEG_EXTENSION to legExtension, "Single-Leg_Leg_Extension" to legExtension,
     CURL to legCurl, "Lying_Leg_Curls" to legCurl.copy(mistakes = listOf("Hips lifting off the pad.", "Letting the weight drop on the way back.")),
     "Standing_Leg_Curl" to legCurl,
     "Reverse_Machine_Flyes" to rear, "Cable_Rear_Delt_Fly" to rear.copy(grip = "Left cable in the right hand and the other way round.", differs = STACK),

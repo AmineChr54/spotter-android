@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.amine.anvil.domain.CALF
+import com.amine.anvil.domain.Cardio
 import com.amine.anvil.domain.Chime
 import com.amine.anvil.domain.Gear
 import com.amine.anvil.domain.PULLDOWN
@@ -78,6 +79,12 @@ class SettingsStore(private val context: Context) {
             ?: if (prefs[AFTER_REST] == null && prefs[OPEN_AFTER_REST] == true) AfterRest.OPEN else AfterRest.BANNER
     }
 
+    val cardio: Flow<Cardio> = context.dataStore.data.map { prefs -> Cardio.entries.firstOrNull { it.name == prefs[CARDIO] } ?: Cardio.JACKS }
+
+    suspend fun setCardio(value: Cardio) {
+        context.dataStore.edit { it[CARDIO] = value.name }
+    }
+
     val chime: Flow<Chime> = context.dataStore.data.map { Chime.from(it[CHIME]) }
 
     suspend fun setChime(value: Chime) {
@@ -118,6 +125,7 @@ class SettingsStore(private val context: Context) {
         private val SWAPS = stringSetPreferencesKey("swaps")
         private val STRICT_PULLUPS = booleanPreferencesKey("strict_pullups")
         private val HEADPHONE_VOICE = booleanPreferencesKey("headphone_voice")
+        private val CARDIO = androidx.datastore.preferences.core.stringPreferencesKey("cardio")
         private val CHIME = androidx.datastore.preferences.core.stringPreferencesKey("chime")
         private val AFTER_REST = androidx.datastore.preferences.core.stringPreferencesKey("after_rest")
         private val OPEN_AFTER_REST = booleanPreferencesKey("open_after_rest")

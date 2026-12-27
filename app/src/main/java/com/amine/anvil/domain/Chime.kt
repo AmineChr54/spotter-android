@@ -39,22 +39,22 @@ private fun row(vararg hz: Double, step: Double, length: Double) = hz.mapIndexed
 /** What you can hear in the headphones when rest ends. Made in code, so there are no sound files. */
 enum class Chime(val label: String, val feel: String, private val voice: Voice, private val notes: List<Note>) {
     RISE("Rise", "Three clear beeps going up", beep, row(660.0, 880.0, 1175.0, step = .35, length = .25)),
-    MARIMBA("Marimba", "Warm and friendly", mallet, row(523.3, 659.3, 784.0, 1046.5, step = .14, length = .8)),
-    GLASS("Glass", "Light and quiet", bell, row(1318.5, 1760.0, 2217.5, step = .22, length = 1.2)),
     SUNRISE("Sunrise", "Soft and slow", soft, row(392.0, 493.9, 587.3, 784.0, step = .26, length = 1.1)),
-    DOORBELL("Doorbell", "Ding, dong", bell, row(784.0, 622.3, step = .5, length = 1.3)),
-    SONAR("Sonar", "One ping with echoes", soft, List(4) { Note(1244.5, it * .42, .9, listOf(1.0, .5, .25, .12)[it]) }),
     BOXING("Boxing bell", "Round starts, three hits", bell, row(932.3, 932.3, 932.3, step = .3, length = 1.3)),
     WHISTLE("Whistle", "Coach wants you back", whistle, listOf(Note(2350.0, 0.0, .18), Note(2350.0, .28, .65))),
+    WATCH("Gym watch", "Fast double beeps", square, List(4) { Note(2093.0, it / 2 * .5 + it % 2 * .13, .08) }),
+    GONG("Gong", "One big hit", gong, listOf(Note(146.8, 0.0, 2.4))),
+    MARIMBA("Marimba", "Warm and friendly", mallet, row(523.3, 659.3, 784.0, 1046.5, step = .14, length = .8)),
+    GLASS("Glass", "Light and quiet", bell, row(1318.5, 1760.0, 2217.5, step = .22, length = 1.2)),
+    DOORBELL("Doorbell", "Ding, dong", bell, row(784.0, 622.3, step = .5, length = 1.3)),
+    SONAR("Sonar", "One ping with echoes", soft, List(4) { Note(1244.5, it * .42, .9, listOf(1.0, .5, .25, .12)[it]) }),
     START("Race start", "Three short, one long", beep,
         listOf(Note(587.3, 0.0, .14), Note(587.3, .4, .14), Note(587.3, .8, .14), Note(1174.7, 1.2, .6))),
-    WATCH("Gym watch", "Fast double beeps", square, List(4) { Note(2093.0, it / 2 * .5 + it % 2 * .13, .08) }),
     KNOCK("Knock", "Wooden and short", wood, row(880.0, 880.0, 1174.7, step = .17, length = .25)),
     ARCADE("Arcade", "Old video game", square, row(523.3, 659.3, 784.0, 1046.5, 1318.5, 1568.0, step = .075, length = .11)),
     LEVEL_UP("Level up", "Short fanfare", brass,
         listOf(Note(523.3, 0.0, .13), Note(523.3, .16, .13), Note(523.3, .32, .13), Note(698.5, .48, .8), Note(880.0, .48, .8), Note(1046.5, .48, .8))),
-    DRUMS("Drums", "Deep and heavy", drum, listOf(0.0, .3, .6, .75, .9).map { Note(if (it < .7) 95.0 else 130.0, it, .5) }),
-    GONG("Gong", "One big hit", gong, listOf(Note(146.8, 0.0, 2.4)));
+    DRUMS("Drums", "Deep and heavy", drum, listOf(0.0, .3, .6, .75, .9).map { Note(if (it < .7) 95.0 else 130.0, it, .5) });
 
     /** Every chime comes out equally loud at its peak. */
     fun samples(): ShortArray {

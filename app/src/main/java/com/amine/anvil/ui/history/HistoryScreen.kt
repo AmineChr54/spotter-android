@@ -14,7 +14,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,19 +36,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.amine.anvil.AnvilApp
 import com.amine.anvil.data.Repository
+import com.amine.anvil.data.db.ExerciseEntity
+import com.amine.anvil.data.db.SetEntity
 import com.amine.anvil.data.db.WorkoutSummary
 import com.amine.anvil.domain.DayType
 import com.amine.anvil.ui.common.anvilFactory
 import com.amine.anvil.ui.common.formatDuration
 import com.amine.anvil.ui.common.formatWeekdayTime
 import com.amine.anvil.ui.common.relativeDays
+import com.amine.anvil.ui.session.SetDraft
+import com.amine.anvil.ui.session.SetInputSheet
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-data class LoggedLift(val id: String, val name: String, val assisted: Boolean, val sets: String)
+data class LoggedLift(val id: String, val name: String, val assisted: Boolean, val sets: List<Pair<SetEntity, String>>, val exercise: ExerciseEntity?)
 
 class HistoryViewModel(private val repo: Repository) : ViewModel() {
     fun details(id: Long) = combine(repo.setsForWorkout(id),repo.allExercises()) { sets,library ->
@@ -52,15 +61,22 @@ class HistoryViewModel(private val repo: Repository) : ViewModel() {
             val lift = names[key]
             val name = lift?.name ?: key
             val unit = if (lift?.perHand == true) " kg each" else " kg"
-            LoggedLift(key, name, rows.any { it.assisted }, rows.joinToString("   ·   ") { row ->
+            LoggedLift(key, name, rows.any { it.assisted }, rows.map { row ->
                 val load = if (row.assisted) "Assisted" else if (row.weightKg == 0.0) "BW" else row.weightKg.formatKg()+unit
-                (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps + (row.rir?.let { " ($it left)" } ?: "")
-            })
+                row to (if(row.isWarmup) "Warm-up  " else "") + load + " × " + row.reps + (row.rir?.let { " ($it left)" } ?: "")
+            }, lift)
         }
     }
 
 
     fun move(workoutId: Long, from: String, to: String) { viewModelScope.launch { repo.moveSets(workoutId, from, to) } }
+    fun save(draft: SetDraft) {
+        val old = draft.editing ?: return
+        viewModelScope.launch {
+            repo.updateSet(old.copy(weightKg = draft.weightKg, reps = draft.reps, isWarmup = draft.isWarmup,
+                rir = if (draft.isWarmup) null else draft.rir, assisted = draft.assisted))
+        }
+    }
     fun delete(id: Long) { viewModelScope.launch { repo.discardWorkout(id) } }
     fun reopen(id: Long) { viewModelScope.launch { repo.reopenWorkout(id) } }
     val active = repo.activeWorkout().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -94,27 +110,29 @@ fun HistoryScreen(sessions: List<WorkoutSummary>, vm: HistoryViewModel) {
         return
     }
 
+    var cleaning by remember { mutableStateOf(false) }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Text(
-                text = "History  ·  ${sessions.size}",
-                style = MaterialTheme.typography.headlineMedium,
-                modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
-            )
+            Row(Modifier.padding(top = 8.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("History  ·  ${sessions.size}", Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium)
+                TextButton({ cleaning = !cleaning }) { Text(if (cleaning) "Done" else "Clean up") }
+            }
         }
         items(sessions, key = { it.id }) { session ->
-            SessionRow(session, vm)
+            SessionRow(session, vm, cleaning)
         }
     }
 }
 
 @Composable
-private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel) {
+private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel, cleaning: Boolean) {
     var expanded by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
+    if (deleting) com.amine.anvil.ui.session.CancelDialog(session.setCount, { deleting = false }) { deleting = false; vm.delete(session.id) }
     Surface(onClick = { expanded = !expanded },
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -149,13 +167,15 @@ private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            if (cleaning) IconButton({ deleting = true }, Modifier.padding(start = 6.dp)) {
+                Icon(Icons.Outlined.Delete, "Delete this workout", tint = MaterialTheme.colorScheme.error)
+            }
         }
 
         if(expanded) {
             val rows by remember(session.id) { vm.details(session.id) }.collectAsState(initial=emptyList())
             rows.forEach { lift -> LoggedLiftRow(session.id, lift, vm) }
             val active by vm.active.collectAsState()
-            var deleting by remember { mutableStateOf(false) }
             Row(Modifier.padding(horizontal = 8.dp).padding(bottom = 8.dp)) {
                 // Finished by accident: pick it up again on the Train tab.
                 if (active == null && System.currentTimeMillis() - (session.finishedAt ?: 0L) < 6 * 3_600_000L)
@@ -163,7 +183,6 @@ private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel) {
                 Spacer(Modifier.weight(1f))
                 TextButton({ deleting = true }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
             }
-            if (deleting) com.amine.anvil.ui.session.CancelDialog(session.setCount, { deleting = false }) { deleting = false; vm.delete(session.id) }
         }
         }
     }
@@ -174,14 +193,27 @@ private fun SessionRow(session: WorkoutSummary, vm: HistoryViewModel) {
 private fun LoggedLiftRow(workoutId: Long, lift: LoggedLift, vm: HistoryViewModel) {
     var correcting by remember(lift.id) { mutableStateOf(false) }
     val versions = versionsLike(lift.id)
+    var draft by remember(lift.id) { mutableStateOf<SetDraft?>(null) }
+    draft?.let { current ->
+        if (lift.exercise != null) SetInputSheet(current, lift.exercise, { change -> draft = draft?.let(change) },
+            { vm.save(current); draft = null }) { draft = null }
+    }
     Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(lift.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (versions.isNotEmpty()) TextButton({ correcting = !correcting }) { Text(if (correcting) "Close" else "Correct") }
+            TextButton({ correcting = !correcting }) { Text(if (correcting) "Close" else "Correct") }
         }
-        Text(lift.sets, color = MaterialTheme.colorScheme.primary)
+        if (!correcting) Text(lift.sets.joinToString("   ·   ") { it.second }, color = MaterialTheme.colorScheme.primary)
         if (correcting) {
-            Text("What did you really do?", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (lift.exercise != null) {
+                Text("Tap a set to change it", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    lift.sets.forEach { (set, label) -> AssistChip({
+                        draft = SetDraft(set.exerciseId, set.weightKg, set.reps, set.isWarmup, "Change set", set.rir, set.assisted, lift.name, set)
+                    }, { Text(label) }) }
+                }
+            }
+            if (versions.isNotEmpty()) Text("What did you really do?", Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 versions.forEach { v -> FilterChip(v.id == lift.id, { if (v.id != lift.id) vm.move(workoutId, lift.id, v.id) }, { Text(v.label) }) }
             }

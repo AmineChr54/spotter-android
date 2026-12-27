@@ -48,6 +48,7 @@ private val variants: Map<String, List<Variant>> = listOf(
     listOf(Variant(HACK, "Hack squat", 152.0), Variant(LEG_PRESS, "Leg press", 227.0),
         Variant("Smith_Machine_Squat", "Smith squat", 112.0), Variant("Barbell_Squat", "Barbell squat", 131.0),
         Variant("Dumbbell_Squat", "Dumbbell squat", 32.0, true)),
+    listOf(Variant(LEG_EXTENSION, "Both legs", 99.0), Variant("Single-Leg_Leg_Extension", "One leg", 50.0)),
     listOf(Variant("Leverage_Incline_Chest_Press", "Machine", 75.0), *incline,
         Variant("Incline_Dumbbell_Press", "Dumbbells", 38.0, true)),
     listOf(Variant("Cable_Rope_Overhead_Triceps_Extension", "Cable rope", 41.0),
@@ -72,7 +73,7 @@ private val families = mapOf(
     "Incline_Dumbbell_Curl" to "Curl", "Dumbbell_Shoulder_Press" to "Shoulder press", HINGE to "Stiff-leg deadlift",
     "Dumbbell_Incline_Row" to "Row", PULLDOWN to "Lat pulldown", CURL to "Leg curl", "Reverse_Machine_Flyes" to "Rear delts",
     "Hammer_Curls" to "Hammer curl", "Cable_Rope_Overhead_Triceps_Extension" to "Triceps extension",
-    "Preacher_Curl" to "Preacher curl", CALF to "Calf raise",
+    LEG_EXTENSION to "Leg extension", "Preacher_Curl" to "Preacher curl", CALF to "Calf raise",
 )
 
 private val byId = variants.values.flatten().associateBy { it.id }
@@ -82,6 +83,9 @@ fun variantsOf(slot: String): List<Variant> = variants[slot].orEmpty()
 fun versionsLike(id: String): List<Variant> =
     variants[id] ?: variants.values.firstOrNull { all -> all.any { it.id == id } }.orEmpty()
 fun variant(id: String): Variant? = byId[id]
+
+/** Loaded with plates on both sides, so people tend to log only one of them. */
+fun platesOnBothSides(id: String) = id.startsWith("Smith_") || id.startsWith("Leverage_") || id == HACK || id == LEG_PRESS
 
 /** Bodyweight lifts where assistance and added weight both make sense. */
 val pullups = variantsOf(PULLUP).map { it.id }.toSet()

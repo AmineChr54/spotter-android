@@ -10,9 +10,9 @@ Tap the dumbbell or Start to begin the suggested workout. Use **Change workout**
 
 | Day | Main lifts | Full session after ramp-up |
 | --- | --- | --- |
-| A | Bench press, pull-up, leg press | Up to 18 sets |
-| B | Shoulder press, Romanian deadlift, chest-supported row | Up to 18 sets |
-| C | Paused bench, pull-up, hack squat | Up to 18 sets |
+| A · Chest + Legs | Bench press, pull-up, leg press | Up to 18 sets |
+| B · Shoulders + Back | Shoulder press, Romanian deadlift, chest-supported row | Up to 18 sets |
+| C · Chest + Arms | Paused bench, pull-up, hack squat | Up to 19 sets |
 
 The first six sessions use two working sets per lift. Finishing a workout with at least one working set advances the rotation. Freestyle workouts and warm-ups alone leave it unchanged. The 20-session challenge has no deadline.
 
@@ -32,14 +32,16 @@ The bench goal tracks actual weight. Records use the Epley estimate for sets up 
 - Track your body weight on the Progress tab. Enter what the scale says, tap what you are wearing, and the app subtracts it. The weights of clothes are estimates you can adjust.
 - Tap **Variation** on an exercise to do it with a machine, dumbbells, a bar or another grip. Each version keeps its own log, because loads do not carry over.
 - When a set leaves clearly more reps than planned, the next set goes up in weight. Near your expected load that is about 15% at most, far below it up to double.
-- Tap a logged set to edit it, or the arrow at the top to undo the last one. **Cancel workout** deletes a running workout. Finished ones can be deleted in History, or continued within six hours.
+- Tap a logged set to edit it, or the arrow at the top to undo the last one. **Cancel workout** deletes a running workout. In History, **Clean up** deletes finished workouts and **Correct** changes their sets. A workout can be continued within six hours.
 - Rest timers follow each movement and run as a system alarm. When rest ends the phone vibrates for one second and plays one of 15 sounds in connected headphones at alarm volume. It can also say the next set, using the phone's own English voice. Over another app a banner with the next set appears for 20 seconds. **When rest ends** in Settings lets you try it, pick the sound, turn each part off, or let Spotter open itself (beta). Banner and opening need permission to display over other apps. Sound and opening stay off during calls or while the microphone is in use.
 - Each set shows last time's result as the number to beat. The home screen counts workouts per week, three keep the streak alive. The bench tile gives a rough date for 100 kg once there is a clear trend.
 - An optional ten-second check-in asks for energy, last meal, last coffee and how full the gym is. After eight of them the Progress tab shows what your good days have in common. The muscle map next to it lights up what you trained in the last seven days.
 - **Shape** in the body map adjusts the figure with 11 sliders. The values stay on the phone.
 - The food estimate on the Progress tab is a small calculator: pick a food, type the grams, see rough calories and protein plus the total. Typical values are bundled and nothing is saved.
 - **Best pick** and **Good pick** marks behind Variation come from a [short research review](docs/exercise-research.md).
-- Each workout opens with a guided warm-up of four minutes. Six drills with body weight, a pull-up bar and sometimes a light kettlebell, all in one open area, then light sets of the first lift.
+- **Why this exercise?** gives the reason for each planned lift in a sentence or two, with a link to the study.
+- On curls, triceps, side and rear shoulders and leg extensions, the last set goes to 0–1 reps left. All other sets leave at least two reps.
+- Each workout opens with a guided warm-up of about four minutes. It starts with jumping jacks, the treadmill or the stairmaster, whichever you pick. Six drills with body weight, a pull-up bar and sometimes a light kettlebell, all in one open area, then light sets of the first lift.
 - Workout data lives in Room. Android backup settings may apply. The internet permission is only for the YouTube player, which loads when you tap **Video**. Reference links open in a browser. Export from Settings to share your log as CSV.
 
 ## Build

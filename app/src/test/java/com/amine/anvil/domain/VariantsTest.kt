@@ -29,6 +29,9 @@ class VariantsTest {
             assertEquals(v.id, 11, shorts[v.id]?.length)
         }
     }
+    @Test fun everyPlannedLiftHasAReason() {
+        for (day in DayType.rotation) for (lift in day.lifts(false,false)) assertNotNull(lift.slot, whyFor(lift.slot))
+    }
     @Test fun neverCollideWithinADay() {
         for (day in DayType.rotation) {
             val ids = day.lifts(false,false).flatMap { variantsOf(it.slot) }.map { it.id }
